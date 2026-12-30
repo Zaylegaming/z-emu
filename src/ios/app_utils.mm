@@ -43,7 +43,10 @@ static NSURL* GetDocumentsFolder(NSString* french, NSString* english) {
 }
 
 NSURL* GetGamesFolder() {
-    return GetDocumentsFolder(@"Jeux", @"Games");
+    NSURL* folder = GetDocumentsFolder(@"Jeux", @"Games");
+    // Games are large, and would fill the online storage of the user.
+    [folder setResourceValue:@YES forKey:NSURLIsExcludedFromBackupKey error:nil];
+    return folder;
 }
 
 NSURL* GetDataFolder() {

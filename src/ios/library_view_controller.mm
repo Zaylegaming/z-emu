@@ -32,10 +32,27 @@ UIImage* MakeIcon(const std::vector<u16>& pixels) {
     return result;
 }
 
-bool IsInstallable(NSURL* url) {
-    NSString* extension = url.pathExtension.lowercaseString;
-    return [extension isEqualToString:@"cia"] || [extension isEqualToString:@"zcia"];
+/// Whether the system made this copy for us, so that it can be moved or deleted.
+bool IsTemporary(NSURL* url) {
+    NSURL* temporary = [NSURL fileURLWithPath:NSTemporaryDirectory() isDirectory:YES];
+    NSURL* inbox =
+        [GetGamesFolder().URLByDeletingLastPathComponent URLByAppendingPathComponent:@"Inbox"
+                                                                         isDirectory:YES];
+    NSString* path = url.URLByResolvingSymlinksInPath.path;
+    for (NSURL* folder in @[ temporary, inbox ]) {
+        NSString* prefix = [folder.URLByResolvingSymlinksInPath.path stringByAppendingString:@"/"];
+        if ([path hasPrefix:prefix]) {
+            return true;
+        }
+    }
+    return false;
 }
+
+enum Section : NSInteger {
+    InstallableSection,
+    GameSection,
+    NumSections,
+};
 
 } // Anonymous namespace
 
@@ -44,6 +61,7 @@ bool IsInstallable(NSURL* url) {
 
 @implementation LibraryViewController {
     std::vector<IOSFrontend::GameInfo> _games;
+    std::vector<std::string> _installableFiles;
     NSMutableDictionary<NSString*, UIImage*>* _icons;
     UILabel* _emptyLabel;
     dispatch_queue_t _queue;
@@ -122,7 +140,7 @@ bool IsInstallable(NSURL* url) {
 }
 
 - (void)updateEmptyLabel {
-    const BOOL is_empty = _loaded && _games.empty();
+    const BOOL is_empty = _loaded && _games.empty() && _installableFiles.empty();
     self.tableView.backgroundView = is_empty ? _emptyLabel : nil;
     self.tableView.separatorStyle =
         is_empty ? UITableViewCellSeparatorStyleNone : UITableViewCellSeparatorStyleSingleLine;
@@ -179,6 +197,10 @@ bool IsInstallable(NSURL* url) {
 }
 
 - (void)importFiles:(NSArray<NSURL*>*)urls {
+    [self importFiles:urls completion:nil];
+}
+
+- (void)importFiles:(NSArray<NSURL*>*)urls completion:(void (^)(void))on_success {
     UIAlertController* progress =
         [UIAlertController alertControllerWithTitle:Localized(@"Ajout en cours", @"Adding")
                                             message:urls.firstObject.lastPathComponent
@@ -194,8 +216,9 @@ bool IsInstallable(NSURL* url) {
             progress.message = name;
           });
           const BOOL is_scoped = [url startAccessingSecurityScopedResource];
-          NSString* error = IsInstallable(url) ? [self install:url progress:progress]
-                                               : [self copy:url toFolder:folder];
+          NSString* error = IOSFrontend::IsInstallable(ToString(url.path))
+                                ? [self install:url progress:progress]
+                                : [self copy:url toFolder:folder];
           if (is_scoped) {
               [url stopAccessingSecurityScopedResource];
           }
@@ -211,6 +234,8 @@ bool IsInstallable(NSURL* url) {
                                      ShowMessage(self,
                                                  Localized(@"Ajout impossible", @"Could not add"),
                                                  [errors componentsJoinedByString:@"\n"], nil);
+                                 } else if (on_success) {
+                                     on_success();
                                  }
                                  [self reload];
                                }];
@@ -230,12 +255,10 @@ bool IsInstallable(NSURL* url) {
                          @"there already is a game with this name.");
     }
     NSError* error = nil;
-    // The system gives a temporary copy, which can be moved without copying it again.
-    const BOOL is_temporary = [url.path hasPrefix:NSTemporaryDirectory()] ||
-                              [url.path containsString:@"/tmp/"] ||
-                              [url.path containsString:@"/Inbox/"];
-    const BOOL success = is_temporary ? [files moveItemAtURL:url toURL:destination error:&error]
-                                      : [files copyItemAtURL:url toURL:destination error:&error];
+    // Moving is immediate, and does not need free space.
+    const BOOL success = IsTemporary(url)
+                             ? [files moveItemAtURL:url toURL:destination error:&error]
+                             : [files copyItemAtURL:url toURL:destination error:&error];
     return success ? nil : error.localizedDescription;
 }
 
@@ -257,6 +280,9 @@ bool IsInstallable(NSURL* url) {
                   [NSString stringWithFormat:@"%@\n%ld %%", name, static_cast<long>(percentage)];
             });
         });
+    if (IsTemporary(url)) {
+        [NSFileManager.defaultManager removeItemAtPath:url.path error:nil];
+    }
     switch (result) {
     case IOSFrontend::InstallResult::Success:
         return nil;
@@ -273,8 +299,21 @@ bool IsInstallable(NSURL* url) {
 
 #pragma mark Table
 
+- (NSInteger)numberOfSectionsInTableView:(UITableView*)tableView {
+    return NumSections;
+}
+
 - (NSInteger)tableView:(UITableView*)tableView numberOfRowsInSection:(NSInteger)section {
-    return static_cast<NSInteger>(_games.size());
+    return static_cast<NSInteger>(section == InstallableSection ? _installableFiles.size()
+                                                                : _games.size());
+}
+
+- (NSString*)tableView:(UITableView*)tableView titleForHeaderInSection:(NSInteger)section {
+    if (_installableFiles.empty()) {
+        return nil;
+    }
+    return section == InstallableSection ? Localized(@"À installer", @"To install")
+                                         : Localized(@"Jeux", @"Games");
 }
 
 - (UITableViewCell*)tableView:(UITableView*)tableView
@@ -287,6 +326,12 @@ bool IsInstallable(NSURL* url) {
         cell.imageView.clipsToBounds = YES;
         cell.detailTextLabel.textColor = UIColor.secondaryLabelColor;
         cell.accessoryType = UITableViewCellAccessoryDisclosureIndicator;
+    }
+    if (indexPath.section == InstallableSection) {
+        cell.textLabel.text = ToNSString(_installableFiles[indexPath.row]).lastPathComponent;
+        cell.detailTextLabel.text = Localized(@"Touche pour installer", @"Tap to install");
+        cell.imageView.image = [UIImage systemImageNamed:@"square.and.arrow.down"];
+        return cell;
     }
     const auto& game = _games[indexPath.row];
     cell.textLabel.text = ToNSString(game.title);
@@ -301,30 +346,45 @@ bool IsInstallable(NSURL* url) {
 
 - (void)tableView:(UITableView*)tableView didSelectRowAtIndexPath:(NSIndexPath*)indexPath {
     [tableView deselectRowAtIndexPath:indexPath animated:YES];
-    [self play:_games[indexPath.row]];
+    if (indexPath.section == GameSection) {
+        [self play:_games[indexPath.row]];
+        return;
+    }
+    NSString* path = ToNSString(_installableFiles[indexPath.row]);
+    [self importFiles:@[ [NSURL fileURLWithPath:path] ]
+           completion:^{
+             // The game is now in the emulated console, so this file only takes up space.
+             [self confirmRemoval:path
+                            title:Localized(@"Jeu installé. Supprimer le fichier d'installation ?",
+                                            @"Game installed. Delete the installation file?")];
+           }];
 }
 
 - (UISwipeActionsConfiguration*)tableView:(UITableView*)tableView
     trailingSwipeActionsConfigurationForRowAtIndexPath:(NSIndexPath*)indexPath {
-    if (_games[indexPath.row].is_installed) {
+    const BOOL is_game = indexPath.section == GameSection;
+    if (is_game && _games[indexPath.row].is_installed) {
         return nil;
     }
-    NSString* path = ToNSString(_games[indexPath.row].path);
+    NSString* path =
+        ToNSString(is_game ? _games[indexPath.row].path : _installableFiles[indexPath.row]);
     UIContextualAction* remove = [UIContextualAction
         contextualActionWithStyle:UIContextualActionStyleDestructive
                             title:Localized(@"Supprimer", @"Delete")
                           handler:^(UIContextualAction*, UIView*, void (^completion)(BOOL)) {
-                            [self confirmRemoval:path];
+                            [self confirmRemoval:path
+                                           title:Localized(@"Supprimer ce fichier ?",
+                                                           @"Delete this file?")];
                             completion(NO);
                           }];
     return [UISwipeActionsConfiguration configurationWithActions:@[ remove ]];
 }
 
-- (void)confirmRemoval:(NSString*)path {
-    UIAlertController* alert = [UIAlertController
-        alertControllerWithTitle:Localized(@"Supprimer ce fichier ?", @"Delete this file?")
-                         message:path.lastPathComponent
-                  preferredStyle:UIAlertControllerStyleAlert];
+- (void)confirmRemoval:(NSString*)path title:(NSString*)title {
+    UIAlertController* alert =
+        [UIAlertController alertControllerWithTitle:title
+                                            message:path.lastPathComponent
+                                     preferredStyle:UIAlertControllerStyleAlert];
     [alert addAction:[UIAlertAction actionWithTitle:Localized(@"Annuler", @"Cancel")
                                               style:UIAlertActionStyleCancel
                                             handler:nil]];

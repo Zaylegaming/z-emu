@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <cmath>
+#import <AVFoundation/AVFoundation.h>
 #import <QuartzCore/CAMetalLayer.h>
 #include "ios/app.h"
 
@@ -392,6 +393,8 @@ NSString* GetStopText(ResultStatus status) {
 
 - (void)appDidBecomeActive {
     _isInBackground = NO;
+    // A phone call turns the sound off.
+    [AVAudioSession.sharedInstance setActive:YES error:nil];
     [self updatePause];
 }
 

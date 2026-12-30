@@ -82,3 +82,13 @@ jobs:
         with:
           name: Z-Emu-${{ matrix.sdk }}
           path: Z-Emu-${{ matrix.sdk }}.ipa
+      - name: Check in the simulator
+        if: matrix.sdk == 'iphonesimulator'
+        timeout-minutes: 20
+        run: ./misc/ios-check/run.sh "Payload/Z Emu.app" check
+      - uses: actions/upload-artifact@v7
+        if: always() && matrix.sdk == 'iphonesimulator'
+        with:
+          name: ios-check
+          path: check/
+          if-no-files-found: ignore

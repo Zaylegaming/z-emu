@@ -115,7 +115,9 @@ std::string GetFileName(const std::string& path) {
     return name;
 }
 
-void FindPrograms(const std::string& directory, bool is_installed, std::vector<GameInfo>& games) {
+/// Calls a function with the path of each file in a folder and its subfolders.
+template <typename Function>
+void ForEachFile(const std::string& directory, Function&& function) {
     FileUtil::ForeachDirectoryEntry(
         nullptr, directory, [&](u64*, const std::string& parent, const std::string& name) {
             // Skip hidden files, such as the ones that macOS adds to archives.
@@ -124,13 +126,21 @@ void FindPrograms(const std::string& directory, bool is_installed, std::vector<G
             }
             const std::string path = parent.ends_with('/') ? parent + name : parent + '/' + name;
             if (FileUtil::IsDirectory(path)) {
-                FindPrograms(path, is_installed, games);
-            } else if (auto game = ReadGameInfo(path); game) {
-                game->is_installed = is_installed;
-                games.push_back(std::move(*game));
+                ForEachFile(path, function);
+            } else {
+                function(path);
             }
             return true;
         });
+}
+
+void FindPrograms(const std::string& directory, bool is_installed, std::vector<GameInfo>& games) {
+    ForEachFile(directory, [&](const std::string& path) {
+        if (auto game = ReadGameInfo(path); game) {
+            game->is_installed = is_installed;
+            games.push_back(std::move(*game));
+        }
+    });
 }
 
 } // Anonymous namespace
@@ -575,6 +585,22 @@ std::vector<GameInfo> ListGames(const std::string& directory) {
         return Common::ToLower(a.title) < Common::ToLower(b.title);
     });
     return games;
+}
+
+bool IsInstallable(const std::string& path) {
+    const std::string name = Common::ToLower(path);
+    return name.ends_with(".cia") || name.ends_with(".zcia");
+}
+
+std::vector<std::string> ListInstallableFiles(const std::string& directory) {
+    std::vector<std::string> files;
+    ForEachFile(directory, [&files](const std::string& path) {
+        if (IsInstallable(path)) {
+            files.push_back(path);
+        }
+    });
+    std::sort(files.begin(), files.end());
+    return files;
 }
 
 InstallResult InstallCIA(const std::string& path,

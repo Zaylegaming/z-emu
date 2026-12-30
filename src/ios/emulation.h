@@ -202,6 +202,12 @@ std::optional<GameInfo> ReadGameInfo(const std::string& path);
 /// Programs in a folder and its subfolders, then the ones that are installed.
 std::vector<GameInfo> ListGames(const std::string& directory);
 
+/// Whether this is a CIA file, which has to be installed before it can run.
+bool IsInstallable(const std::string& path);
+
+/// CIA files in a folder and its subfolders.
+std::vector<std::string> ListInstallableFiles(const std::string& directory);
+
 enum class InstallResult {
     Success,
     Encrypted,
