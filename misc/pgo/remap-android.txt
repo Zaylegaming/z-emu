@@ -1,0 +1,4 @@
+# The profile was recorded with libstdc++. The NDK has libc++, in an inline namespace.
+name St St6__ndk1
+name Sa St9allocator
+name St7__cxx11 St6__ndk1

@@ -165,6 +165,7 @@ option(ENABLE_BUILTIN_KEYBLOB "Enable the inclusion of the default crypto keys b
 # Compile options
 CMAKE_DEPENDENT_OPTION(COMPILE_WITH_DWARF "Add DWARF debugging information" ${IS_DEBUG_BUILD} "MINGW" OFF)
 option(ENABLE_LTO "Enable link time optimization" ${DEFAULT_ENABLE_LTO})
+option(ENABLE_PGO "Optimize for the profile recorded in misc/pgo (Clang 18 and up)" ON)
 option(ENABLE_NATIVE_OPTIMIZATION "Enables processor-specific optimizations via -march=native" OFF)
 option(CITRA_USE_PRECOMPILED_HEADERS "Use precompiled headers" ON)
 option(CITRA_WARNINGS_AS_ERRORS "Enable warnings as errors" ON)
@@ -275,6 +276,37 @@ if (ENABLE_LTO)
     endif()
 else()
     message(STATUS "LTO disabled")
+endif()
+
+# Profile-guided optimization
+# =======================================================================
+# See misc/pgo/README.md for how the profile is recorded.
+set(PGO_PROFILE "${CMAKE_CURRENT_SOURCE_DIR}/misc/pgo/z-emu.profdata")
+if (ENABLE_PGO AND IS_RELEASE_BUILD AND NOT MSVC AND EXISTS "${PGO_PROFILE}"
+        AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 18)
+    set(PGO_FLAGS
+        "-fprofile-instr-use=${PGO_PROFILE}"
+        # Code that differs between platforms does not match the profile, and is compiled as usual.
+        -Wno-profile-instr-out-of-date
+        -Wno-profile-instr-unprofiled
+        -Wno-backend-plugin
+    )
+    if (MINGW)
+        list(APPEND PGO_FLAGS "-fprofile-remapping-file=${CMAKE_CURRENT_SOURCE_DIR}/misc/pgo/remap-mingw.txt")
+    elseif (ANDROID)
+        list(APPEND PGO_FLAGS "-fprofile-remapping-file=${CMAKE_CURRENT_SOURCE_DIR}/misc/pgo/remap-android.txt")
+    endif()
+    add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:${PGO_FLAGS}>")
+    message(STATUS "PGO enabled")
+else()
+    message(STATUS "PGO disabled")
+endif()
+
+# Gradle builds the Android library as RelWithDebInfo, which means -O2 by default. Optimize it as
+# much as the other platforms.
+if (ANDROID)
+    string(REPLACE "-O2" "-O3" CMAKE_C_FLAGS_RELWITHDEBINFO "${CMAKE_C_FLAGS_RELWITHDEBINFO}")
+    string(REPLACE "-O2" "-O3" CMAKE_CXX_FLAGS_RELWITHDEBINFO "${CMAKE_CXX_FLAGS_RELWITHDEBINFO}")
 endif()
 
 # Address sanitizer

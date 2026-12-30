@@ -1,0 +1,4 @@
+# The profile was recorded on Linux x86-64, where 64-bit integers are "long". They are "long long"
+# on Windows, so functions that take them have other mangled names.
+type m y
+type l x
