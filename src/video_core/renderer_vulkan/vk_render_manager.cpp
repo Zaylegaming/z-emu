@@ -25,6 +25,23 @@ RenderManager::~RenderManager() = default;
 
 void RenderManager::BeginRendering(const Framebuffer* framebuffer,
                                    Common::Rectangle<u32> draw_rect) {
+    // Most draws continue the current pass. Compare the fields one by one, without building a
+    // RenderPass first: reading it back right after writing it stalls the CPU until all earlier
+    // writes are done, uniform and vertex uploads included.
+    const auto& area = pass.render_area;
+    if (pass.framebuffer == framebuffer->Handle() &&
+        pass.render_pass == framebuffer->RenderPass() && !pass.do_clear &&
+        area.offset.x == static_cast<s32>(draw_rect.left) &&
+        area.offset.y == static_cast<s32>(draw_rect.bottom) &&
+        area.extent.width == draw_rect.GetWidth() && area.extent.height == draw_rect.GetHeight())
+        [[likely]] {
+        num_draws++;
+        images = framebuffer->Images();
+        aspects = framebuffer->Aspects();
+        shadow_rendering = framebuffer->shadow_rendering;
+        return;
+    }
+
     const vk::Rect2D render_area = {
         .offset{
             .x = static_cast<s32>(draw_rect.left),

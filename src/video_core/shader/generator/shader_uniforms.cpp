@@ -2,6 +2,8 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <cstring>
+#include <type_traits>
 #include "video_core/pica/shader_setup.h"
 #include "video_core/shader/generator/shader_uniforms.h"
 
@@ -12,11 +14,11 @@ void VSPicaUniformData::SetFromRegs(const Pica::ShaderSetup& setup) {
         const auto& value = setup.uniforms.i[j];
         i[j] = Common::MakeVec<u32>(value.x, value.y, value.z, value.w);
     }
-    for (u32 j = 0; j < setup.uniforms.f.size(); j++) {
-        const auto& value = setup.uniforms.f[j];
-        f[j] = Common::MakeVec<f32>(value.x.ToFloat32(), value.y.ToFloat32(), value.z.ToFloat32(),
-                                    value.w.ToFloat32());
-    }
+
+    // f24 stores its value as a host float, so the registers can be copied as they are.
+    static_assert(sizeof(Pica::f24) == sizeof(f32) && std::is_trivially_copyable_v<Pica::f24>);
+    static_assert(sizeof(setup.uniforms.f) == sizeof(f));
+    std::memcpy(&f, &setup.uniforms.f, sizeof(f));
 }
 
 } // namespace Pica::Shader::Generator

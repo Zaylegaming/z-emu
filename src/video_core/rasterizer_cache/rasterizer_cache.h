@@ -189,6 +189,7 @@ void RasterizerCache<T>::RunGarbageCollector() {
 
 template <class T>
 void RasterizerCache<T>::RemoveFramebuffers(SurfaceId surface_id) {
+    MarkCacheChanged();
     for (auto it = framebuffers.begin(); it != framebuffers.end();) {
         const auto& params = it->first;
         if (params.color_id == surface_id || params.depth_id == surface_id) {
@@ -542,6 +543,7 @@ void RasterizerCache<T>::CopySurface(Surface& src_surface, Surface& dst_surface,
     const u32 dst_sample_count = dst_surface.sample_count;
     if ((src_scale > dst_scale) || (src_sample_count > dst_sample_count)) {
         dst_surface.ScaleUp(src_scale, src_sample_count);
+        MarkCacheChanged();
         RecordDebugOp(SurfaceOp::ScaleUp, dst_surface.addr, dst_surface.end, &dst_surface, nullptr,
                       {.scale = dst_surface.res_scale});
     }
@@ -720,9 +722,22 @@ SurfaceId RasterizerCache<T>::GetTextureSurface(const Pica::Texture::TextureInfo
         return NULL_SURFACE_ID;
     }
 
+    // initial_flags only matters when a surface is created, and that changes the generation
+    CachedTexture& cached =
+        cached_textures[((params.addr >> 7) ^ (params.addr >> 13)) % NUM_CACHED_TEXTURES];
+    const bool can_reuse = CanReuseLookups();
+    if (can_reuse && cached.generation == cache_generation && cached.params == params &&
+        cached.params.res_scale == params.res_scale) {
+        return cached.surface_id;
+    }
+
+    const u64 generation = cache_generation;
     SurfaceId surface_id = GetSurface(params, ScaleMatch::Ignore, true, initial_flags);
     if (!surface_id) {
         return NULL_SURFACE_ID;
+    }
+    if (can_reuse && generation == cache_generation) {
+        cached = {params, generation, surface_id};
     }
     MarkDebugUsage(slot_surfaces[surface_id], SurfaceUsageBits::Texture);
     return surface_id;
@@ -822,9 +837,38 @@ FramebufferHelper<T> RasterizerCache<T>::GetFramebufferSurfaces(bool using_color
 
     const s32 framebuffer_width = config.GetWidth();
     const s32 framebuffer_height = config.GetHeight();
+    const auto viewport_wraps = regs.rasterizer.CalculateViewportWraps();
+
+    const FramebufferLookup lookup = {
+        .color_addr = config.GetColorBufferPhysicalAddress(),
+        .depth_addr = config.GetDepthBufferPhysicalAddress(),
+        .width = config.GetWidth(),
+        .height = config.GetHeight(),
+        .color_format = PixelFormatFromColorFormat(config.color_format),
+        .depth_format = PixelFormatFromDepthFormat(config.depth_format),
+        .using_color = using_color_fb,
+        .using_depth = using_depth_fb,
+        .shadow_rendering = regs.framebuffer.IsShadowRendering(),
+    };
+    const u64 generation = cache_generation;
+    const bool can_reuse = CanReuseLookups();
+    // The part of the surfaces to validate depends on the viewport, so nothing may be left invalid
+    const auto fully_valid = [this](SurfaceId surface_id) {
+        return !surface_id || slot_surfaces[surface_id].invalid_regions.empty();
+    };
+    if (can_reuse && cached_framebuffer.generation == generation &&
+        cached_framebuffer.lookup == lookup && fully_valid(cached_framebuffer.color_id) &&
+        fully_valid(cached_framebuffer.depth_id)) [[likely]] {
+        return FramebufferHelper<T>{this,
+                                    &slot_framebuffers[cached_framebuffer.framebuffer_id],
+                                    config.IsFlipped(),
+                                    regs.rasterizer,
+                                    viewport_wraps,
+                                    cached_framebuffer.rect};
+    }
+
     Common::Rectangle<u32> viewport_clamped{};
     bool covered = false;
-    const auto viewport_wraps = regs.rasterizer.CalculateViewportWraps();
     for (const auto& [viewport, rect] : viewport_wraps) {
         const Common::Rectangle<u32> clamped = {
             static_cast<u32>(std::clamp(rect.left, 0, framebuffer_width)),
@@ -936,6 +980,10 @@ FramebufferHelper<T> RasterizerCache<T>::GetFramebufferSurfaces(bool using_color
         Surface* color_surface = color_id ? &slot_surfaces[color_id] : nullptr;
         Surface* depth_surface = depth_id ? &slot_surfaces[depth_id] : nullptr;
         it->second = slot_framebuffers.insert(runtime, fb_params, color_surface, depth_surface);
+    }
+
+    if (can_reuse && generation == cache_generation) {
+        cached_framebuffer = {lookup, generation, color_id, depth_id, fb_rect, it->second};
     }
 
     return FramebufferHelper<T>{this,
@@ -1140,15 +1188,16 @@ void RasterizerCache<T>::ValidateSurface(SurfaceId surface_id, PAddr addr, u32 s
             return;
         }
 
-        validate_regions = surface.invalid_regions & validate_interval;
-        if (validate_regions.empty()) {
+        if (surface.IsRegionValid(validate_interval)) [[likely]] {
             return;
         }
+        validate_regions = surface.invalid_regions & validate_interval;
         level = surface.LevelOf(addr);
         level_interval = surface.LevelInterval(level);
     }
 
     auto notify_validated = [&](SurfaceInterval interval) {
+        MarkCacheChanged();
         slot_surfaces[surface_id].MarkValid(interval);
         validate_regions.erase(interval);
     };
@@ -1374,6 +1423,7 @@ bool RasterizerCache<T>::UploadCustomSurface(SurfaceId surface_id, SurfaceInterv
 template <class T>
 void RasterizerCache<T>::ReplaceWithMaterial(SurfaceId surface_id, Material* material, u32 level,
                                              bool generate_mipmaps) {
+    MarkCacheChanged();
     Surface& target = slot_surfaces[surface_id];
     // Queuing an upload set this flag on the old surface. Set it again for a surface that was
     // recreated with the same guest parameters, or replaced by the debugging tool, before the
@@ -1503,6 +1553,7 @@ bool RasterizerCache<T>::ValidateByReinterpretation(Surface& surface, SurfacePar
         const u8 sample_count = src_surface.sample_count;
         if ((res_scale > surface.res_scale) || (sample_count > surface.sample_count)) {
             surface.ScaleUp(res_scale, sample_count);
+            MarkCacheChanged();
             RecordDebugOp(SurfaceOp::ScaleUp, surface.addr, surface.end, &surface, nullptr,
                           {.scale = surface.res_scale});
         }
@@ -1576,12 +1627,21 @@ void RasterizerCache<T>::ClearAll(bool flush) {
     cached_pages -= flush_interval;
     dirty_regions.clear();
     page_table.clear();
+    MarkCacheChanged();
 }
 
 template <class T>
 void RasterizerCache<T>::FlushRegion(PAddr addr, u32 size, SurfaceId flush_surface_id) {
     if (size == 0) [[unlikely]] {
         return;
+    }
+
+    // Most flushes come from reads of memory that the GPU never wrote to
+    if (dirty_regions.empty() || addr >= dirty_regions.rbegin()->first.upper() ||
+        addr + size <= dirty_regions.begin()->first.lower()) {
+        if (CanReuseLookups()) {
+            return;
+        }
     }
 
     const SurfaceInterval flush_interval(addr, addr + size);
@@ -1625,7 +1685,10 @@ void RasterizerCache<T>::FlushRegion(PAddr addr, u32 size, SurfaceId flush_surfa
     }
 
     // Reset dirty regions
-    dirty_regions -= flushed_intervals;
+    if (!flushed_intervals.empty()) {
+        dirty_regions -= flushed_intervals;
+        MarkCacheChanged();
+    }
 }
 
 template <class T>
@@ -1637,6 +1700,18 @@ template <class T>
 void RasterizerCache<T>::InvalidateRegion(PAddr addr, u32 size, SurfaceId region_owner_id) {
     if (size == 0) [[unlikely]] {
         return;
+    }
+
+    const bool can_reuse = region_owner_id && CanReuseLookups();
+    if (can_reuse) {
+        for (const OwnedRegion& owned : owned_regions) {
+            if (owned.generation == cache_generation && owned.addr == addr && owned.size == size &&
+                owned.owner == region_owner_id) {
+                // The surface was drawn to again, but it already owns the region
+                slot_surfaces[region_owner_id].modification_tick++;
+                return;
+            }
+        }
     }
 
     const SurfaceInterval invalid_interval(addr, addr + size);
@@ -1659,11 +1734,19 @@ void RasterizerCache<T>::InvalidateRegion(PAddr addr, u32 size, SurfaceId region
     }
 #endif
 
+    // Stays false if the region already belonged to this surface alone
+    bool changed = true;
     if (region_owner_id) {
         Surface& region_owner = slot_surfaces[region_owner_id];
         ASSERT(region_owner.type != SurfaceType::Texture);
         ASSERT(addr >= region_owner.addr && addr + size <= region_owner.end);
         ASSERT(region_owner.width == region_owner.stride);
+        if (can_reuse) {
+            const auto owned = dirty_regions.find(invalid_interval);
+            changed = !region_owner.IsRegionValid(invalid_interval) ||
+                      owned == dirty_regions.end() || owned->second != region_owner_id ||
+                      !boost::icl::contains(owned->first, invalid_interval);
+        }
         region_owner.MarkValid(invalid_interval);
     }
 
@@ -1672,6 +1755,7 @@ void RasterizerCache<T>::InvalidateRegion(PAddr addr, u32 size, SurfaceId region
         if (surface_id == region_owner_id) {
             return;
         }
+        changed = true;
         // If the CPU is invalidating this region we want to remove it
         // to (likely) mark the memory pages as uncached
         if (!region_owner_id && size <= 8) {
@@ -1695,6 +1779,13 @@ void RasterizerCache<T>::InvalidateRegion(PAddr addr, u32 size, SurfaceId region
         remove_surfaces.push_back(surface_id);
     });
 
+    if (!changed) {
+        const bool is_depth = slot_surfaces[region_owner_id].type != SurfaceType::Color;
+        owned_regions[is_depth ? 1 : 0] = {addr, size, region_owner_id, cache_generation};
+        return;
+    }
+
+    MarkCacheChanged();
     if (region_owner_id) {
         dirty_regions.set({invalid_interval, region_owner_id});
     } else {
@@ -1758,6 +1849,7 @@ SurfaceId RasterizerCache<T>::CreateSurface(const SurfaceParams& params,
                       {.scale = surface.res_scale});
     }
     surface.MarkInvalid(surface.GetInterval());
+    MarkCacheChanged();
     return surface_id;
 }
 
@@ -1767,6 +1859,7 @@ void RasterizerCache<T>::RegisterSurface(SurfaceId surface_id) {
     ASSERT_MSG(False(surface.flags & SurfaceFlagBits::Registered),
                "Trying to register an already registered surface");
 
+    MarkCacheChanged();
     surface.flags |= SurfaceFlagBits::Registered;
     RecordDebugOp(SurfaceOp::Register, surface.addr, surface.end, &surface);
     UpdatePagesCachedCount(surface.addr, surface.size, 1);
@@ -1780,6 +1873,7 @@ void RasterizerCache<T>::UnregisterSurface(SurfaceId surface_id) {
     ASSERT_MSG(True(surface.flags & SurfaceFlagBits::Registered),
                "Trying to unregister an already unregistered surface");
 
+    MarkCacheChanged();
     surface.flags &= ~SurfaceFlagBits::Registered;
     RecordDebugOp(SurfaceOp::Unregister, surface.addr, surface.end, &surface);
     UpdatePagesCachedCount(surface.addr, surface.size, -1);

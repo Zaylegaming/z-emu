@@ -367,6 +367,11 @@ private:
     tsl::robin_map<u64, std::unique_ptr<GraphicsPipeline>, Common::IdentityHash<u64>>
         graphics_pipelines;
     std::unordered_set<u64> known_graphic_pipelines;
+
+    // Result of the last GetPipeline, and the state it was for
+    GraphicsPipeline* last_pipeline{};
+    StaticPipelineInfo last_pipeline_state{};
+    u64 last_vertex_program_id{};
     std::vector<GraphicsPipeline*> loaded_cached_pipelines;
 };
 

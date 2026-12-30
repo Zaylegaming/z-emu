@@ -2,6 +2,7 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <cstring>
 #include "common/common_paths.h"
 #include "common/file_util.h"
 #include "common/scm_rev.h"
@@ -244,6 +245,11 @@ std::optional<std::pair<u64, Shader* const>> ShaderDiskCache::UseFixedGeometrySh
 }
 
 GraphicsPipeline* ShaderDiskCache::GetPipeline(const PipelineInfo& info) {
+    // Draws in a row often share all of their state, so compare before hashing it twice.
+    if (last_pipeline && last_vertex_program_id == parent.vertex_program_id &&
+        std::memcmp(&last_pipeline_state, &info.state, sizeof(info.state)) == 0) {
+        return last_pipeline;
+    }
 
     u64 hash = info.Hash();
     u64 optimized_hash = info.state.OptimizedHash(parent.instance, parent.vertex_program_id);
@@ -274,7 +280,10 @@ GraphicsPipeline* ShaderDiskCache::GetPipeline(const PipelineInfo& info) {
         AppendPLConfig(pl_cache, entry, hash);
     }
 
-    return it.value().get();
+    last_pipeline = it.value().get();
+    last_pipeline_state = info.state;
+    last_vertex_program_id = parent.vertex_program_id;
+    return last_pipeline;
 }
 
 void ShaderDiskCache::WaitLoadCachedPipelines() {
@@ -1346,6 +1355,7 @@ bool ShaderDiskCache::InitPLCache(const std::atomic_bool& stop_loading,
 
     auto cleanup_on_error = [&]() {
         graphics_pipelines.clear();
+        last_pipeline = nullptr;
         loaded_cached_pipelines.clear();
     };
 

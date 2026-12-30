@@ -403,6 +403,61 @@ private:
         u64 frame;         ///< Renderer frame when the surface was sentenced.
     };
 
+    /// The registers a framebuffer lookup depends on. The lookup fails to match if anything in the
+    /// cache changed since, see cache_generation.
+    struct FramebufferLookup {
+        PAddr color_addr;
+        PAddr depth_addr;
+        u32 width;
+        u32 height;
+        PixelFormat color_format;
+        PixelFormat depth_format;
+        bool using_color;
+        bool using_depth;
+        bool shadow_rendering;
+
+        bool operator==(const FramebufferLookup&) const = default;
+    };
+
+    struct CachedFramebuffer {
+        FramebufferLookup lookup;
+        u64 generation; ///< 0 if unused
+        SurfaceId color_id;
+        SurfaceId depth_id;
+        Common::Rectangle<u32> rect;
+        FramebufferId framebuffer_id;
+    };
+
+    struct CachedTexture {
+        SurfaceParams params;
+        u64 generation; ///< 0 if unused
+        SurfaceId surface_id;
+    };
+
+    struct OwnedRegion {
+        PAddr addr;
+        u32 size;
+        SurfaceId owner;
+        u64 generation; ///< 0 if unused
+    };
+
+    /// Must be called when a surface is registered, unregistered, deleted or resized, when a part
+    /// of a surface becomes valid or invalid, and when dirty_regions changes. Results of earlier
+    /// lookups are not used after that.
+    void MarkCacheChanged() noexcept {
+        ++cache_generation;
+    }
+
+    /// Returns true if a lookup may skip work that it did before in the current generation.
+    /// Debug tracking records every operation, so nothing is skipped for it.
+    bool CanReuseLookups() const noexcept {
+#ifdef ENABLE_SURFACE_VIEWER
+        return !debug_tracking;
+#else
+        return true;
+#endif
+    }
+
     Memory::MemorySystem& memory;
     CustomTexManager& custom_tex_manager;
     Runtime& runtime;
@@ -418,6 +473,14 @@ private:
     Common::SlotVector<Framebuffer> slot_framebuffers;
     SurfaceMap dirty_regions;
     PageMap cached_pages;
+
+    // Draws in a row mostly use the same framebuffer and a few textures. These keep the results of
+    // their lookups for as long as nothing in the cache changes.
+    static constexpr std::size_t NUM_CACHED_TEXTURES = 64;
+    u64 cache_generation = 1;
+    CachedFramebuffer cached_framebuffer{};
+    std::array<CachedTexture, NUM_CACHED_TEXTURES> cached_textures{};
+    std::array<OwnedRegion, 2> owned_regions{}; ///< Color and depth of the last draw
     u32 resolution_scale_factor;
     u8 sample_count;
     FramebufferParams fb_params;
