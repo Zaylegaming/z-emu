@@ -101,7 +101,7 @@ bool SetGeometry(retro_system_av_info* cb);
 bool GetVideoViewsStatus(unsigned* flags);
 
 /// Tells the frontend how the frame divides into screens and eyes. The frontend writes a
-/// recommended eye size back into views, which Azahar ignores: it never sends a head-tracked map.
+/// recommended eye size back into views, which Z Emu ignores: it never sends a head-tracked map.
 bool SetVideoViews(retro_video_views* views);
 
 /// Tells LibRetro what input buttons are labelled on the 3DS.

@@ -127,7 +127,7 @@ public:
 NCCHCryptoFile::NCCHCryptoFile(const std::string& out_file, bool encrypted_content) {
     if (encrypted_content) {
         // A console unique crypto file is used to store the decrypted NCCH file. This is done
-        // to prevent Azahar being used as a tool to download easy shareable decrypted contents
+        // to prevent Z Emu being used as a tool to download easy shareable decrypted contents
         // from the eshop.
         file = HW::UniqueData::OpenUniqueCryptoFile(out_file, "wb",
                                                     HW::UniqueData::UniqueCryptoFileID::NCCH);

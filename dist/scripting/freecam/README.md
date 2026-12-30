@@ -1,12 +1,12 @@
 # Free camera
 
-`azahar_freecam.py` allows moving the camera of a running application with a controller.
+`zemu_freecam.py` allows moving the camera of a running application with a controller.
 
 ## Setup
 
-1. Use an Azahar build with the free camera (2127 or later, enabled on the desktop builds).
+1. Use an Z Emu build with the free camera (2127 or later, enabled on the desktop builds).
 2. Turn on Emulation > Configure > Debug > Enable RPC server, then start the game.
-3. Install pygame (`pip install pygame`), connect a controller and run `python azahar_freecam.py`.
+3. Install pygame (`pip install pygame`), connect a controller and run `python zemu_freecam.py`.
 
 Settings such as speeds, field of view and button numbers are constants at the top of the script
 that can be adjusted in real time or before running the script. Values may need tuning per scene.
@@ -29,7 +29,7 @@ The button numbers are those of an Xbox controller, you can adjust them in the s
 
 ## How it works and its limits
 
-The 3DS runs the game's own vertex shaders, so Azahar never sees the game's camera, only the final
+The 3DS runs the game's own vertex shaders, so Z Emu never sees the game's camera, only the final
 position of each vertex on screen. The script guesses the game's projection, undoes it, moves the
 camera and projects again. This works without any game specific code, but it has limits compared
 with emulators of consoles with a fixed vertex pipeline (such as Dolphin's free look), which know

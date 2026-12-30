@@ -46,7 +46,7 @@ u64 HashSize(u64 data_size) {
 
 std::array<u8, 16> MarkerAt(u64 offset) {
     std::array<u8, 16> marker{};
-    std::memcpy(marker.data(), "AZAHAR!!", 8);
+    std::memcpy(marker.data(), "ZEMUTEST", 8);
     std::memcpy(marker.data() + 8, &offset, sizeof(offset));
     return marker;
 }
@@ -56,7 +56,7 @@ std::array<u8, 16> MarkerAt(u64 offset) {
 std::unique_ptr<TestRom> MakeRom(u64 data_size, const std::vector<u64>& marker_offsets) {
     auto rom = std::make_unique<TestRom>();
     rom->path = (std::filesystem::temp_directory_path() /
-                 ("azahar_large_rom_" + std::to_string(data_size) + ".cci"))
+                 ("z_emu_large_rom_" + std::to_string(data_size) + ".cci"))
                     .string();
 
     // The RomFS region is: IVFC header, master hash, level 3 (data), level 1, level 2 (hashes)

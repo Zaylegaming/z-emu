@@ -373,11 +373,11 @@ void retro_run() {
 
             switch (result) {
             case Core::System::ResultStatus::ErrorSystemFiles:
-                msg = "Azahar was unable to locate a 3DS system archive: " + errorContent;
+                msg = "Z Emu was unable to locate a 3DS system archive: " + errorContent;
                 break;
             case Core::System::ResultStatus::ErrorShaderCacheCrash:
                 // There is no way to ask the user, so the emulation continues.
-                msg = "Azahar closed unexpectedly the last time it built the Vulkan shader cache "
+                msg = "Z Emu closed unexpectedly the last time it built the Vulkan shader cache "
                       "of the current title. "
                       "If it crashes again, reset the shader cache by deleting the files "
                       "starting with " +
@@ -472,7 +472,7 @@ static bool do_load_game() {
         return false;
     case Core::System::ResultStatus::ErrorLoader_ErrorEncrypted:
         LibRetro::DisplayMessage("The game that you are trying to load must be decrypted before "
-                                 "being used with Azahar.");
+                                 "being used with Z Emu.");
         return false;
     case Core::System::ResultStatus::ErrorLoader_ErrorInvalidFormat:
         LibRetro::DisplayMessage("Error while loading ROM: The ROM format is not supported.");
@@ -590,7 +590,7 @@ void retro_reset() {
  * libretro callback; Called when a game is to be loaded.
  */
 bool retro_load_game(const struct retro_game_info* info) {
-    LOG_INFO(Frontend, "Starting Azahar RetroArch game...");
+    LOG_INFO(Frontend, "Starting Z Emu RetroArch game...");
 
 #if CITRA_ARCH(x86_64) && CITRA_HAS_SSE42
     if (!Common::GetCPUCaps().sse4_2) {
@@ -603,7 +603,7 @@ bool retro_load_game(const struct retro_game_info* info) {
 
     UpdateSettings();
 
-    // If using HW rendering, don't actually load the game here. azahar wants
+    // If using HW rendering, don't actually load the game here. Z Emu wants
     // the graphics context ready and available before calling System::Load.
     LibRetro::settings.file_path = info->path;
 
@@ -623,7 +623,7 @@ bool retro_load_game(const struct retro_game_info* info) {
             switch (result) {
             case Loader::ResultStatus::ErrorEncrypted:
                 LibRetro::DisplayMessage(
-                    "This ROM is encrypted and must be decrypted before use with Azahar.");
+                    "This ROM is encrypted and must be decrypted before use with Z Emu.");
                 break;
             case Loader::ResultStatus::ErrorInvalidFormat:
                 LibRetro::DisplayMessage("The ROM format is not supported.");

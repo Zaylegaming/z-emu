@@ -472,7 +472,7 @@ class SettingsFragmentPresenter(
                     R.string.username,
                     0,
                     null,
-                    "AZAHAR",
+                    "Z EMU",
                     10,
                     getValue = { SystemSaveGame.getUsername() },
                     setValue = { SystemSaveGame.setUsername(it) }

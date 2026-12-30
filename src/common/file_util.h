@@ -58,6 +58,9 @@ enum class UserPath {
     DLLDir,
     DumpDir,
     IconsDir,
+    LegacyAzaharCacheDir,
+    LegacyAzaharConfigDir,
+    LegacyAzaharUserDir,
     LegacyCitraCacheDir,  // LegacyXXXCacheDir and LegacyXXXConfigDir are only defined if migrating
     LegacyCitraConfigDir, // these directories is necessary (aka not a child of LegacyXXXUserDir)
     LegacyCitraUserDir,

@@ -22,7 +22,7 @@
 #define RETRO_VIDEO_VIEW_EYE_LEFT 1
 #define RETRO_VIDEO_VIEW_EYE_RIGHT 2
 #define RETRO_VIDEO_VIEWS_MAX 8
-// The map's LEFT and RIGHT views were drawn from the frontend's eye poses; Azahar's never are.
+// The map's LEFT and RIGHT views were drawn from the frontend's eye poses; Z Emu's never are.
 #define RETRO_VIDEO_VIEWS_FLAG_TRACKED (1 << 0)
 
 enum retro_vr_reference_space {

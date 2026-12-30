@@ -666,7 +666,7 @@ static constexpr retro_core_option_v2_definition option_definitions[] = {
         config::category::storage,
         {
             { "LibRetro Default", "LibRetro Default" },
-            { "Azahar Default", "Azahar Default" },
+            { "Z Emu Default", "Z Emu Default" },
             { nullptr, nullptr }
         },
         "LibRetro Default"
@@ -1206,11 +1206,14 @@ static void ParseStorageOptions(void) {
             if (!target_dir.ends_with("/"))
                 target_dir += "/";
 
-            target_dir += "Azahar/";
+            // Keep using the saves of an existing Azahar core setup
+            const bool use_azahar_dir = FileUtil::IsDirectory(target_dir + "Azahar/") &&
+                                        !FileUtil::IsDirectory(target_dir + "Z Emu/");
+            target_dir += use_azahar_dir ? "Azahar/" : "Z Emu/";
 
             // Ensure that this new dir exists
             if (!FileUtil::CreateDir(target_dir)) {
-                LOG_ERROR(Frontend, "Failed to create \"{}\". Using Azahar's default paths.",
+                LOG_ERROR(Frontend, "Failed to create \"{}\". Using Z Emu's default paths.",
                           target_dir);
             } else {
                 FileUtil::SetUserPath(target_dir);

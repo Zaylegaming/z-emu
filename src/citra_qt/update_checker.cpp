@@ -4,6 +4,7 @@
 
 #include <optional>
 #include <string>
+#include <string_view>
 #include <fmt/format.h>
 #include <httplib.h>
 #include <json.hpp>
@@ -51,7 +52,13 @@ static std::optional<std::string> GetResponse(std::string url, std::string path)
 
 std::optional<std::string> UpdateChecker::GetLatestRelease(bool include_prereleases) {
     constexpr auto update_check_url = "http://api.github.com";
-    std::string update_check_path = "/repos/azahar-emu/azahar";
+    // "owner/repository" on GitHub where Z Emu's releases are published. Azahar's releases must not
+    // be offered as updates, so there is no check until Z Emu has its own.
+    constexpr std::string_view release_repository = "";
+    if (release_repository.empty()) {
+        return {};
+    }
+    std::string update_check_path = fmt::format("/repos/{}", release_repository);
     try {
         if (include_prereleases) { // This can return either a prerelease or a stable release,
                                    // whichever is more recent.

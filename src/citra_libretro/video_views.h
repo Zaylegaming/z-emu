@@ -29,11 +29,11 @@ Mode SelectMode(bool frontend_layout, Settings::LayoutOption own_layout,
                 Settings::StereoRenderOption own_3d, bool swapped, unsigned status,
                 bool renderer_stereo);
 
-/// The mode Azahar's layout currently follows.
+/// The mode Z Emu's layout currently follows.
 const Mode& CurrentMode();
 void SetCurrentMode(const Mode& mode);
 
-/// The packed frame's size at a resolution factor: Azahar's default layout, or the prominent
+/// The packed frame's size at a resolution factor: Z Emu's default layout, or the prominent
 /// screen alone for Single Screen Only, twice as wide in stereo for the full side-by-side draw.
 std::pair<u32, u32> PackedSize(const Mode& mode, bool swapped, u32 scale);
 

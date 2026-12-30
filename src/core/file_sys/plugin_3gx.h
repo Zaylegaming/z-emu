@@ -61,9 +61,9 @@ public:
         u32_le is_default_plugin;
         u32_le plgldr_event;  ///< Used for synchronization, unused in citra
         u32_le plgldr_reply;  ///< Used for synchronization, unused in citra
-        u8 notify_home_event; ///< Unused in Azahar
+        u8 notify_home_event; ///< Unused in Z Emu
         u8 padding[7];
-        u64_le wait_for_reply_timeout;   ///< Unused in Azahar
+        u64_le wait_for_reply_timeout;   ///< Unused in Z Emu
         u32_le builtin_data_file_handle; ///< FS file handle of the built-in data, or 0
         u32_le reserved[19];
         u32_le config[32];

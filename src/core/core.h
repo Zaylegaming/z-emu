@@ -124,7 +124,7 @@ public:
         ErrorArticDisconnected,               ///< Error when artic base disconnects
         ErrorN3DSApplication,        ///< Error launching New 3DS application in Old 3DS mode
         ErrorCoreExceptionRaised,    ///< The CPU emulation raised an exception
-        ErrorSavestateBuildMismatch, ///< Tried to load savestate from a different Azahar version
+        ErrorSavestateBuildMismatch, ///< Tried to load savestate from a different Z Emu version
         ShutdownRequested,           ///< Emulated program requested a system shutdown
         ErrorShaderCacheCrash,       ///< The emulator crashed the last time it built the disk
                                      ///< shader cache

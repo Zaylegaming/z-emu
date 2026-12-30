@@ -32,7 +32,7 @@ Mode SelectMode(bool frontend_layout, Settings::LayoutOption own_layout,
     const bool presents = (status & RETRO_VIDEO_VIEWS_STATUS_PRESENTS) != 0;
     const bool stereo = (status & RETRO_VIDEO_VIEWS_STATUS_STEREO) != 0;
     const bool single = own_layout == Settings::LayoutOption::SingleScreen;
-    // In 2D, views only stand in for Azahar's own layout where they look the same.
+    // In 2D, views only stand in for Z Emu's own layout where they look the same.
     const bool own_matches = (own_layout == Settings::LayoutOption::Default || single) &&
                              own_3d == Settings::StereoRenderOption::Off;
     Mode mode;

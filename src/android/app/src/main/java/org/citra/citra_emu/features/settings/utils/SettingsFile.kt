@@ -188,7 +188,7 @@ object SettingsFile {
             NativeLibrary.createConfigFile()
         } else {
             throw IllegalStateException(
-                "Azahar directory unavailable when accessing config file!"
+                "Z Emu directory unavailable when accessing config file!"
             )
         }
     }

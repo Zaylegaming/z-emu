@@ -28,18 +28,33 @@ void UserDataMigrator::ShowMigrationPrompt(QMainWindow* main_window) {
     namespace fs = std::filesystem;
 
     const QString migration_prompt_message =
-        main_window->tr("Would you like to migrate your data for use in Azahar?\n"
+        main_window->tr("Would you like to migrate your data for use in Z Emu?\n"
                         "(This may take a while; The old data will not be deleted)");
+    const bool azahar_dir_found = fs::is_directory(
+        PathFromUTF8(FileUtil::GetUserPath(FileUtil::UserPath::LegacyAzaharUserDir)));
     const bool citra_dir_found = fs::is_directory(
         PathFromUTF8(FileUtil::GetUserPath(FileUtil::UserPath::LegacyCitraUserDir)));
     const bool lime3ds_dir_found = fs::is_directory(
         PathFromUTF8(FileUtil::GetUserPath(FileUtil::UserPath::LegacyLime3DSUserDir)));
 
+    // Azahar is the direct predecessor, so its data is the most likely to be up to date. The older
+    // emulators are only offered if the user declines.
+    if (azahar_dir_found) {
+        if (QMessageBox::information(
+                main_window, main_window->tr("Migration"),
+                main_window->tr("Z Emu has detected user data for Azahar.\n\n") +
+                    migration_prompt_message,
+                QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) == QMessageBox::Yes) {
+            MigrateUserData(main_window, LegacyEmu::Azahar);
+            return;
+        }
+    }
+
     if (citra_dir_found && lime3ds_dir_found) {
         QMessageBox migration_prompt;
         migration_prompt.setWindowTitle(main_window->tr("Migration"));
         migration_prompt.setText(
-            main_window->tr("Azahar has detected user data for Citra and Lime3DS.\n\n") +
+            main_window->tr("Z Emu has detected user data for Citra and Lime3DS.\n\n") +
             migration_prompt_message);
         migration_prompt.setIcon(QMessageBox::Information);
 
@@ -64,7 +79,7 @@ void UserDataMigrator::ShowMigrationPrompt(QMainWindow* main_window) {
     else if (citra_dir_found) {
         if (QMessageBox::information(
                 main_window, main_window->tr("Migration"),
-                main_window->tr("Azahar has detected user data for Citra.\n\n") +
+                main_window->tr("Z Emu has detected user data for Citra.\n\n") +
                     migration_prompt_message,
                 QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) == QMessageBox::Yes) {
             MigrateUserData(main_window, LegacyEmu::Citra);
@@ -75,7 +90,7 @@ void UserDataMigrator::ShowMigrationPrompt(QMainWindow* main_window) {
     else if (lime3ds_dir_found) {
         if (QMessageBox::information(
                 main_window, main_window->tr("Migration"),
-                main_window->tr("Azahar has detected user data for Lime3DS.\n\n") +
+                main_window->tr("Z Emu has detected user data for Lime3DS.\n\n") +
                     migration_prompt_message,
                 QMessageBox::Yes | QMessageBox::No, QMessageBox::Yes) == QMessageBox::Yes) {
             MigrateUserData(main_window, LegacyEmu::Lime3DS);
@@ -83,7 +98,7 @@ void UserDataMigrator::ShowMigrationPrompt(QMainWindow* main_window) {
         }
     }
 
-    else { // Neither Citra or Lime3DS data was found; Do nothing
+    else if (!azahar_dir_found) { // No data from another emulator was found; Do nothing
         return;
     }
 
@@ -110,7 +125,11 @@ void UserDataMigrator::MigrateUserData(QMainWindow* main_window,
     std::string legacy_user_dir;
     std::string legacy_config_dir;
     std::string legacy_cache_dir;
-    if (LegacyEmu::Citra == selected_legacy_emu) {
+    if (LegacyEmu::Azahar == selected_legacy_emu) {
+        legacy_user_dir = FileUtil::GetUserPath(FileUtil::UserPath::LegacyAzaharUserDir);
+        legacy_config_dir = FileUtil::GetUserPath(FileUtil::UserPath::LegacyAzaharConfigDir);
+        legacy_cache_dir = FileUtil::GetUserPath(FileUtil::UserPath::LegacyAzaharCacheDir);
+    } else if (LegacyEmu::Citra == selected_legacy_emu) {
         legacy_user_dir = FileUtil::GetUserPath(FileUtil::UserPath::LegacyCitraUserDir);
         legacy_config_dir = FileUtil::GetUserPath(FileUtil::UserPath::LegacyCitraConfigDir);
         legacy_cache_dir = FileUtil::GetUserPath(FileUtil::UserPath::LegacyCitraCacheDir);

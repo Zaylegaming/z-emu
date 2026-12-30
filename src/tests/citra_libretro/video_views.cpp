@@ -77,7 +77,7 @@ void RequireViews(const std::vector<retro_video_view>& views,
     }
 }
 
-/// The map for the layout Azahar computes when it packs for views.
+/// The map for the layout Z Emu computes when it packs for views.
 std::vector<retro_video_view> MapFor(const Mode& mode, bool swapped, u32 scale) {
     LibRetro::VideoViews::SetCurrentMode(mode);
     LibRetro::ApplyLayoutSettings();
@@ -260,7 +260,7 @@ TEST_CASE("VideoViews::PackedSize", "[libretro]") {
     REQUIRE(PackedSize(single_2d, true, 3) == Size{960, 720});
 }
 
-TEST_CASE("The 2D map follows Azahar's default layout", "[libretro]") {
+TEST_CASE("The 2D map follows Z Emu's default layout", "[libretro]") {
     Common::Log::DisableLoggingInTests();
     SettingsGuard guard;
     RequireViews(MapFor(pair_2d, false, 1),
@@ -300,14 +300,14 @@ TEST_CASE("Single Screen Only maps the prominent screen alone", "[libretro]") {
                  {{0, 0, 400, 240, 0, EYE_LEFT}, {400, 0, 400, 240, 0, EYE_RIGHT}});
 }
 
-TEST_CASE("Views mode overrides Azahar's layout and gates the 3D slider", "[libretro]") {
+TEST_CASE("Views mode overrides Z Emu's layout and gates the 3D slider", "[libretro]") {
     Common::Log::DisableLoggingInTests();
     SettingsGuard guard;
     LibRetro::settings.layout_option = Settings::LayoutOption::LargeScreen;
     LibRetro::settings.render_3d = Settings::StereoRenderOption::Anaglyph;
     LibRetro::settings.factor_3d = 50;
 
-    // Azahar's own layout and 3D mode.
+    // Z Emu's own layout and 3D mode.
     LibRetro::VideoViews::SetCurrentMode(Mode{});
     LibRetro::ApplyLayoutSettings();
     REQUIRE(Settings::values.layout_option.GetValue() == Settings::LayoutOption::LargeScreen);
@@ -346,7 +346,7 @@ TEST_CASE("Views mode overrides Azahar's layout and gates the 3D slider", "[libr
     REQUIRE(Settings::values.render_3d.GetValue() == Settings::StereoRenderOption::Off);
     REQUIRE(Settings::values.factor_3d.GetValue() == 0u);
 
-    // Azahar's own 3D mode Off: the slider is down.
+    // Z Emu's own 3D mode Off: the slider is down.
     LibRetro::settings.render_3d = Settings::StereoRenderOption::Off;
     LibRetro::VideoViews::SetCurrentMode(Mode{});
     LibRetro::ApplyLayoutSettings();
@@ -393,7 +393,7 @@ TEST_CASE("Views geometry and frame limits", "[libretro]") {
     REQUIRE(info.geometry.base_height == 240u);
     REQUIRE(ComputeLayoutGeometry().emulated_pointer);
 
-    // Outside views mode Azahar's own layout sizes the frame.
+    // Outside views mode Z Emu's own layout sizes the frame.
     LibRetro::VideoViews::SetCurrentMode(Mode{});
     Settings::values.layout_option = Settings::LayoutOption::SideScreen;
     retro_get_system_av_info(&info);

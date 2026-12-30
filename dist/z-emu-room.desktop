@@ -1,0 +1,10 @@
+[Desktop Entry]
+Version=1.0
+Type=Application
+Name=Z Emu Room
+Comment=Multiplayer room host for Z Emu
+Icon=org.z_emu.ZEmu
+TryExec=z-emu-room
+Exec=z-emu-room %f
+Categories=Game;Emulator;
+Keywords=3DS;Nintendo

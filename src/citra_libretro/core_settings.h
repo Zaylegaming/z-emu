@@ -39,7 +39,7 @@ struct CoreSettings {
     /// "Frontend Layout and 3D" is Auto: the frontend lays out the screens when it can.
     bool frontend_layout;
 
-    /// Azahar's own Screen Layout, Stereoscopic 3D Mode and Depth, as the user chose them.
+    /// Z Emu's own Screen Layout, Stereoscopic 3D Mode and Depth, as the user chose them.
     Settings::LayoutOption layout_option;
 
     Settings::StereoRenderOption render_3d;
@@ -51,7 +51,7 @@ struct CoreSettings {
 void RegisterCoreOptions(void);
 void ParseCoreOptions(void);
 
-/// Sets Azahar's layout, 3D mode and 3D slider from the options and the video views mode.
+/// Sets Z Emu's layout, 3D mode and 3D slider from the options and the video views mode.
 void ApplyLayoutSettings(void);
 
 /// Whether to show the Layout options the frontend's views can override, for the "Frontend

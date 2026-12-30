@@ -14,6 +14,9 @@ import kotlinx.serialization.json.jsonObject
 import org.citra.citra_emu.utils.Log
 
 object UpdateChecker {
+    // "owner/repository" on GitHub where Z Emu's releases are published. Azahar's releases must not
+    // be offered as updates, so there is no check until Z Emu has its own.
+    private const val RELEASE_REPOSITORY = ""
 
     private fun getResponse(urlString: String): String? {
         var connection: HttpURLConnection? = null
@@ -52,8 +55,11 @@ object UpdateChecker {
     }
 
     fun getLatestRelease(includePrereleases: Boolean): String? {
+        if (RELEASE_REPOSITORY.isEmpty()) {
+            return null
+        }
         val updateCheckUrl = "https://api.github.com"
-        var updateCheckPath = "/repos/azahar-emu/azahar"
+        var updateCheckPath = "/repos/$RELEASE_REPOSITORY"
         if (includePrereleases) { // This can return either a prerelease or a stable release,
             // whichever is more recent.
             val updateCheckTagsPath = "$updateCheckPath/tags"
