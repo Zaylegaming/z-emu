@@ -19,10 +19,11 @@ cmake -B "$BUILD_DIR" -GNinja \
     -DENABLE_WEB_SERVICE=OFF \
     -DENABLE_SCRIPTING=OFF \
     -DENABLE_GDBSTUB=OFF \
+    -DCITRA_USE_PRECOMPILED_HEADERS=OFF \
     -DCITRA_WARNINGS_AS_ERRORS=OFF
 # Do not stop at the first error, to see them all at once.
 cmake --build "$BUILD_DIR" --target citra_ios -- -k 0
-ccache -s
+ccache -s -v
 
 APP=$(find "$BUILD_DIR/bin" -name "z-emu.app" -type d | head -1)
 plutil -lint "$APP/Info.plist"
