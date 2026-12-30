@@ -25,6 +25,12 @@
 #include "core/frontend/emu_window.h"
 #include "video_core/renderer_vulkan/vk_platform.h"
 
+#ifdef MOLTENVK_STATIC
+// iOS apps contain MoltenVK, so there is no library to load.
+extern "C" VKAPI_ATTR PFN_vkVoidFunction VKAPI_CALL vkGetInstanceProcAddr(VkInstance instance,
+                                                                          const char* name);
+#endif
+
 namespace Vulkan {
 
 namespace {
@@ -105,7 +111,9 @@ std::shared_ptr<Common::DynamicLibrary> OpenLibrary(
     }
 #endif
     auto library = std::make_shared<Common::DynamicLibrary>();
-#ifdef __APPLE__
+#if defined(MOLTENVK_STATIC)
+    // Nothing to load.
+#elif defined(__APPLE__)
     const std::string filename = Common::DynamicLibrary::GetLibraryName("vulkan");
     if (!library->Load(filename)) {
         // Fall back to directly loading bundled MoltenVK library.
@@ -288,12 +296,16 @@ vk::InstanceCreateFlags GetInstanceFlags() {
 vk::UniqueInstance CreateInstance(const Common::DynamicLibrary& library,
                                   Frontend::WindowSystemType window_type, bool enable_validation,
                                   bool dump_command_buffers) {
+#ifdef MOLTENVK_STATIC
+    const PFN_vkGetInstanceProcAddr vkGetInstanceProcAddr = ::vkGetInstanceProcAddr;
+#else
     if (!library.IsLoaded()) {
         throw std::runtime_error("Failed to load Vulkan driver library");
     }
 
     const auto vkGetInstanceProcAddr =
         library.GetSymbol<PFN_vkGetInstanceProcAddr>("vkGetInstanceProcAddr");
+#endif
     if (!vkGetInstanceProcAddr) {
         throw std::runtime_error("Failed GetSymbol vkGetInstanceProcAddr");
     }

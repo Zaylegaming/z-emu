@@ -220,6 +220,10 @@ if (ENABLE_LIBRETRO)
     add_subdirectory(citra_libretro)
 endif()
 
+if (IOS AND NOT ENABLE_LIBRETRO)
+    add_subdirectory(ios)
+endif()
+
 if (ENABLE_ROOM)
     add_subdirectory(citra_room)
 endif()
