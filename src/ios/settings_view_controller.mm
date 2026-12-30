@@ -43,6 +43,7 @@ std::vector<Setting> MakeSettings() {
           {@"75 %", 75},
           {Localized(@"100 % (console)", @"100% (console)"), 100},
           {@"150 %", 150}}},
+        {@"sound", Localized(@"Son", @"Sound"), {}},
         {@"new3ds", Localized(@"Mode New 3DS", @"New 3DS mode"), {}},
         {@"linearFiltering", Localized(@"Image lissée", @"Smooth picture"), {}},
         {@"asyncShaders",

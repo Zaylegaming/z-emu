@@ -4,10 +4,13 @@
 # Usage: run.sh <path of z-emu.app> <output folder>
 
 app="$1"
-out="$2"
+mkdir -p "$2"
+out="$(cd "$2" && pwd)"
 here="$(cd "$(dirname "$0")" && pwd)"
 id=org.z-emu.zemu
-mkdir -p "$out"
+
+# There may be no sound output on a server.
+system_profiler SPAudioDataType > "$out/audio-devices.txt" || true
 
 device=$(xcrun simctl list devices available -j | python3 -c '
 import json, sys
@@ -20,39 +23,38 @@ xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" "$app"
 
 launch() {
-    xcrun simctl terminate "$device" $id 2>/dev/null || true
     xcrun simctl launch --terminate-running-process "$device" $id -AppleLanguages "(fr)" "$@"
-}
-is_running() {
-    xcrun simctl spawn "$device" launchctl list | grep -q $id
 }
 picture() {
     xcrun simctl io "$device" screenshot "$out/$1.png"
 }
+
+# The empty library first. It also makes the folders.
+launch
+sleep 6
+picture empty
+data=$(xcrun simctl get_app_container "$device" $id data)
 collect() {
     cp -R "$data/Documents/Données/log" "$out/log" || true
-    cp ~/Library/Logs/DiagnosticReports/z-emu* "$out/" 2>/dev/null || true
-    xcrun simctl spawn "$device" log show --last 10m --style compact \
-        --predicate 'process == "z-emu"' > "$out/system.log" || true
+    sleep 10 # Crash reports take a moment.
+    cp ~/Library/Logs/DiagnosticReports/z-emu* "$out/" || true
 }
-
-# The empty library first.
-launch
-sleep 8
-picture 1-empty
-data=$(xcrun simctl get_app_container "$device" $id data)
 trap collect EXIT
 cp "$here"/*.3dsx "$data/Documents/Jeux/"
 
-launch
-sleep 5
-picture 2-library
+status=0
+project="$(mktemp -d)"
+cp -R "$here/ui/." "$project"
+(cd "$project" && xcodegen generate)
+xcodebuild test -project "$project/Check.xcodeproj" -scheme Check \
+    -destination "id=$device" -resultBundlePath "$project/result.xcresult" || status=$?
+mkdir -p "$out/ui"
+xcrun xcresulttool export attachments --path "$project/result.xcresult" \
+    --output-path "$out/ui" || true
 
-number=3
-for program in lenny keyboard; do
-    launch -showSpeed YES -game $program.3dsx
-    sleep 15
-    picture $number-$program
-    is_running
-    number=$((number + 1))
-done
+# Sound last: the system stops apps that play sound when there is no output.
+launch -game lenny.3dsx
+sleep 20
+picture sound
+xcrun simctl spawn "$device" launchctl list | grep $id || echo "The app stopped with sound on"
+exit $status

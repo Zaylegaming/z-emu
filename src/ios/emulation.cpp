@@ -12,6 +12,7 @@
 #include <pthread.h>
 #endif
 #include "audio_core/dsp_interface.h"
+#include "audio_core/sink_details.h"
 #include "common/file_util.h"
 #include "common/logging/backend.h"
 #include "common/logging/filter.h"
@@ -270,6 +271,8 @@ void Emulation::ApplyOptions(const Options& options) {
     values.portrait_layout_option = Settings::PortraitLayoutOption::PortraitTopFullWidth;
     values.swap_screen = false;
     values.frame_limit = 100;
+    values.output_type =
+        options.enable_sound ? AudioCore::SinkType::Auto : AudioCore::SinkType::Null;
     values.volume = options.volume;
 }
 

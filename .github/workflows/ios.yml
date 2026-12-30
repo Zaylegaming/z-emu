@@ -38,7 +38,7 @@ jobs:
           key: ios-${{ matrix.sdk }}-${{ github.sha }}
           restore-keys: ios-${{ matrix.sdk }}-
       - name: Install tools
-        run: brew install ccache ninja
+        run: brew install ccache ninja xcodegen
       - name: Build
         run: ./.ci/ios.sh ${{ matrix.sdk }}
       # Even after a failure, so that the next run only compiles the rest.

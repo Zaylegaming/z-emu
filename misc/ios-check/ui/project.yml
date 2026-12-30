@@ -1,0 +1,20 @@
+# XcodeGen makes an Xcode project from this file.
+name: Check
+options:
+  bundleIdPrefix: org.z-emu
+targets:
+  CheckUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "17.0"
+    sources: [Tests]
+    settings:
+      GENERATE_INFOPLIST_FILE: YES
+      SWIFT_VERSION: "5.0"
+schemes:
+  Check:
+    build:
+      targets:
+        CheckUITests: [test]
+    test:
+      targets: [CheckUITests]

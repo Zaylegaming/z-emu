@@ -63,7 +63,7 @@ enum Section : NSInteger {
     std::vector<IOSFrontend::GameInfo> _games;
     std::vector<std::string> _installableFiles;
     NSMutableDictionary<NSString*, UIImage*>* _icons;
-    UILabel* _emptyLabel;
+    UIView* _emptyView;
     dispatch_queue_t _queue;
     BOOL _loaded;
 }
@@ -95,15 +95,18 @@ enum Section : NSInteger {
                             action:@selector(reload)
                   forControlEvents:UIControlEventValueChanged];
 
-    _emptyLabel = [[UILabel alloc] init];
-    _emptyLabel.numberOfLines = 0;
-    _emptyLabel.textAlignment = NSTextAlignmentCenter;
-    _emptyLabel.textColor = UIColor.secondaryLabelColor;
-    _emptyLabel.text = Localized(
+    _emptyView = [[UIView alloc] initWithFrame:CGRectMake(0, 0, 320, 320)];
+    UILabel* label = [[UILabel alloc] initWithFrame:CGRectInset(_emptyView.bounds, 32, 0)];
+    label.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    label.numberOfLines = 0;
+    label.textAlignment = NSTextAlignmentCenter;
+    label.textColor = UIColor.secondaryLabelColor;
+    label.text = Localized(
         @"Aucun jeu pour l'instant.\n\nTouche + pour en ajouter un, ou copie tes jeux dans le "
         @"dossier « Z Emu › Jeux » avec l'app Fichiers.",
-        @"No games yet.\n\nTap + to add one, or copy your games to the “Z Emu › Games” folder with "
-        @"the Files app.");
+        @"No games yet.\n\nTap + to add one, or copy your games to the “Z Emu › Games” folder "
+        @"with the Files app.");
+    [_emptyView addSubview:label];
 
     [NSNotificationCenter.defaultCenter addObserver:self
                                            selector:@selector(reload)
@@ -133,22 +136,17 @@ enum Section : NSInteger {
         }
         [self.tableView reloadData];
         [self.refreshControl endRefreshing];
-        [self updateEmptyLabel];
+        [self updateEmptyView];
         [self startGameFromArguments];
       });
     });
 }
 
-- (void)updateEmptyLabel {
+- (void)updateEmptyView {
     const BOOL is_empty = _loaded && _games.empty() && _installableFiles.empty();
-    self.tableView.backgroundView = is_empty ? _emptyLabel : nil;
+    self.tableView.backgroundView = is_empty ? _emptyView : nil;
     self.tableView.separatorStyle =
         is_empty ? UITableViewCellSeparatorStyleNone : UITableViewCellSeparatorStyleSingleLine;
-}
-
-- (void)viewWillLayoutSubviews {
-    [super viewWillLayoutSubviews];
-    _emptyLabel.preferredMaxLayoutWidth = self.view.bounds.size.width - 48;
 }
 
 /// Starts the game given with "-game <file name>", for automatic checks.

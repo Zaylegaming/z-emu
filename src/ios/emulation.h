@@ -45,6 +45,7 @@ struct Options {
     bool linear_filtering{true};
     bool async_shader_compilation{true};
     bool use_jit{false};
+    bool enable_sound{true};
     float volume{1.0f};
     /// Language of the emulated console, as a Service::CFG::SystemLanguage.
     int language{1};

@@ -19,7 +19,7 @@ workflows:
       - name: Get the dependencies
         script: |
           git submodule update --init --recursive
-          brew install ccache ninja
+          brew install ccache ninja xcodegen
       - name: Build for devices
         ignore_failure: true
         script: |
