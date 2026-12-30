@@ -50,9 +50,9 @@ public:
 private:
     Memory::MemorySystem& memory;
     const Pica::FramebufferRegs& regs;
-    PAddr color_addr;
+    PAddr color_addr{};
     u8* color_buffer{};
-    PAddr depth_addr;
+    PAddr depth_addr{};
     u8* depth_buffer{};
 };
 
