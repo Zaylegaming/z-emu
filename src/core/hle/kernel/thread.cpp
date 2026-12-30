@@ -145,7 +145,6 @@ void Thread::Stop() {
 
 void ThreadManager::SwitchContext(Thread* new_thread) {
     Thread* previous_thread = GetCurrentThread();
-    std::shared_ptr<Process> previous_process = nullptr;
 
     Core::Timing& timing = kernel.timing;
 
@@ -159,7 +158,6 @@ void ThreadManager::SwitchContext(Thread* new_thread) {
 
     // Save context for previous thread
     if (previous_thread) {
-        previous_process = previous_thread->owner_process.lock();
         previous_thread->last_running_ticks = cpu->GetTimer().GetTicks();
         cpu->SaveContext(previous_thread->context);
 
@@ -179,14 +177,21 @@ void ThreadManager::SwitchContext(Thread* new_thread) {
         // Cancel any outstanding wakeup events for this thread
         timing.UnscheduleEvent(ThreadWakeupEventType, new_thread->thread_id);
 
+        // Switches are frequent, so compare the owners without locking the weak pointers. The
+        // previous thread may be destroyed once current_thread changes.
+        const auto& new_process = new_thread->owner_process;
+        const bool process_changed = !previous_thread ||
+                                     previous_thread->owner_process.owner_before(new_process) ||
+                                     new_process.owner_before(previous_thread->owner_process);
+
         current_thread = SharedFrom(new_thread);
 
         ready_queue.remove(new_thread->current_priority, new_thread);
         new_thread->status = ThreadStatus::Running;
 
-        ASSERT(current_thread->owner_process.lock());
-        if (previous_process != current_thread->owner_process.lock()) {
-            kernel.SetCurrentProcessForCPU(current_thread->owner_process.lock(), cpu->GetID());
+        ASSERT(!new_process.expired());
+        if (process_changed) {
+            kernel.SetCurrentProcessForCPU(new_process.lock(), cpu->GetID());
         }
 
         cpu->LoadContext(new_thread->context);

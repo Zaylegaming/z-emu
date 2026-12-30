@@ -5,8 +5,11 @@
 #pragma once
 #include <array>
 #include <cstddef>
+#include <cstdint>
 #include <optional>
+#include <span>
 #include <string>
+#include <boost/container/static_vector.hpp>
 #include <boost/serialization/array.hpp>
 #include <boost/serialization/vector.hpp>
 #include "common/common_types.h"
@@ -66,19 +69,22 @@ struct PageTable {
 
     // The reason for this rigmarole is to keep the 'raw' and 'refs' arrays in sync.
     // We need 'raw' for dynarmic and 'refs' for serialization
+    //
+    // 'raw' holds the host pointer of the page minus its virtual address, or null. Recompiled code
+    // then gets the host address by adding the whole virtual address, with no need to mask it.
     struct Pointers {
 
         struct Entry {
             Entry(Pointers& pointers_, VAddr idx_) : pointers(pointers_), idx(idx_) {}
 
             Entry& operator=(MemoryRef value) {
-                pointers.raw[idx] = value.GetPtr();
+                pointers.raw[idx] = ToRaw(value.GetPtr(), idx);
                 pointers.refs[idx] = std::move(value);
                 return *this;
             }
 
             operator u8*() {
-                return pointers.raw[idx];
+                return FromRaw(pointers.raw[idx], idx);
             }
 
         private:
@@ -94,7 +100,29 @@ struct PageTable {
             return refs[idx];
         }
 
+        /// Host address of a virtual address, or null if its page has no pointer.
+        u8* HostPointer(VAddr vaddr) const {
+            u8* const page = raw[vaddr >> CITRA_PAGE_BITS];
+            return page ? Offset(page, vaddr) : nullptr;
+        }
+
+        static u8* ToRaw(u8* host_page, std::size_t idx) {
+            return host_page
+                       ? Offset(host_page, -(static_cast<std::uintptr_t>(idx) << CITRA_PAGE_BITS))
+                       : nullptr;
+        }
+
+        static u8* FromRaw(u8* raw_page, std::size_t idx) {
+            return raw_page ? Offset(raw_page, static_cast<std::uintptr_t>(idx) << CITRA_PAGE_BITS)
+                            : nullptr;
+        }
+
     private:
+        // Goes through an integer, as the raw value does not point into the page.
+        static u8* Offset(u8* ptr, std::uintptr_t offset) {
+            return reinterpret_cast<u8*>(reinterpret_cast<std::uintptr_t>(ptr) + offset);
+        }
+
         std::array<u8*, PAGE_TABLE_NUM_ENTRIES> raw;
         std::array<MemoryRef, PAGE_TABLE_NUM_ENTRIES> refs;
         friend struct PageTable;
@@ -108,6 +136,7 @@ struct PageTable {
      */
     std::array<PageType, PAGE_TABLE_NUM_ENTRIES> attributes;
 
+    /// Pointers relative to virtual address 0, see Pointers. Convert them with Pointers::FromRaw.
     std::array<u8*, PAGE_TABLE_NUM_ENTRIES>& GetPointerArray() {
         return pointers.raw;
     }
@@ -137,7 +166,7 @@ private:
         ar & attributes;
         ar & watchpoint_pages_map;
         for (std::size_t i = 0; i < PAGE_TABLE_NUM_ENTRIES; i++) {
-            pointers.raw[i] = pointers.refs[i].GetPtr();
+            pointers.raw[i] = Pointers::ToRaw(pointers.refs[i].GetPtr(), i);
         }
     }
     friend class boost::serialization::access;
@@ -661,10 +690,14 @@ public:
     void RasterizerMarkRegionCached(PAddr start, u32 size, bool cached);
 
     /// For a rasterizer-accessible PAddr, gets a list of all possible VAddr
-    std::vector<VAddr> PhysicalToVirtualAddressForRasterizer(PAddr addr);
+    boost::container::static_vector<VAddr, 2> PhysicalToVirtualAddressForRasterizer(PAddr addr);
 
     /// Gets a pointer to the memory region beginning at the specified physical address.
     u8* GetPhysicalPointer(PAddr address);
+
+    /// Gets the memory from the specified physical address to the end of its region. Cheaper than
+    /// GetPhysicalRef, for code that does not have to keep the memory alive.
+    std::span<u8> GetPhysicalSpan(PAddr address);
 
     /// Returns a reference to the memory region beginning at the specified physical address
     MemoryRef GetPhysicalRef(PAddr address);
@@ -726,34 +759,26 @@ private:
      */
     MemoryRef GetPointerForRasterizerCache(VAddr addr) const;
 
-    class PhysMemRegionInfo {
-    public:
-        // Use a pointer to the shared pointer instead of the shared pointer directly to prevent
-        // overhead in hot code.
+    /// Host memory backing a physical memory region.
+    struct PhysMemRegionInfo {
+        // Pointer to the shared pointer, so that looking up a region does not touch its atomic
+        // reference count. This is done for every draw.
         const std::shared_ptr<BackingMem>* backing_mem{};
-
+        u8* host_ptr{};
         PAddr region_start{};
-        PAddr region_end{};
-
-        PhysMemRegionInfo() = default;
-
-        PhysMemRegionInfo(const std::shared_ptr<BackingMem>* mem, PAddr reg_start, size_t reg_size)
-            : backing_mem(mem), region_start{reg_start},
-              region_end{reg_start + static_cast<PAddr>(reg_size)} {}
+        u32 region_size{};
 
         bool valid() const {
             return backing_mem != nullptr;
         }
     };
-    PhysMemRegionInfo GetPhysMemRegionInfo(PAddr address);
+    PhysMemRegionInfo GetPhysMemRegionInfo(PAddr address) const;
 
     void MapPages(PageTable& page_table, u32 base, u32 size, MemoryRef memory, PageType type);
 
 private:
     class Impl;
     std::unique_ptr<Impl> impl;
-
-    std::atomic<PhysMemRegionInfo> phys_mem_region_info_cache{};
 
     friend class boost::serialization::access;
     template <class Archive>

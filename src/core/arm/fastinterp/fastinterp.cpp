@@ -23,6 +23,16 @@ namespace Core::FastInterp {
 // unmapped-PC check never need a null test on the array itself.
 static u8* empty_page_table[1 << (32 - FASTINTERP_PAGE_BITS)];
 
+// Gives the host pointer of a page. The table holds pointers relative to virtual address 0, as
+// Dynarmic wants them.
+struct PagePointers {
+    u8* const* table;
+
+    u8* operator[](u32 page) const {
+        return Memory::PageTable::Pointers::FromRaw(table[page], page);
+    }
+};
+
 // Included inside the namespace: the macros reference LazyFlags and CondPassed.
 #ifdef __aarch64__
 #include "core/arm/fastinterp/fastinterp_arm64.inc"
@@ -625,7 +635,7 @@ u64 ARM_FastInterp::ExecuteBlock(BasicBlock* block) {
     // Macros rather than lambdas: capturing 'this' costs a closure in tight
     // loops like LDM/STM.
 
-    u8** const local_page_ptrs = state_.page_pointers;
+    const PagePointers local_page_ptrs{state_.page_pointers};
 
 // Fast-path read macros with direct page table access
 #define MEM_READ8(addr, result)                                                                    \
