@@ -9,6 +9,11 @@ out="$(cd "$2" && pwd)"
 here="$(cd "$(dirname "$0")" && pwd)"
 id=org.z-emu.zemu
 
+# Stops a command that takes more than the given number of seconds.
+limit() {
+    perl -e 'alarm shift; exec @ARGV or exit 127' "$@"
+}
+
 # There may be no sound output on a server.
 system_profiler SPAudioDataType > "$out/audio-devices.txt" || true
 
@@ -19,14 +24,14 @@ names = [d for d in devices if d["name"].startswith("iPhone")]
 names.sort(key=lambda d: ("Pro" in d["name"], "Max" in d["name"], d["name"]))
 print(names[0]["udid"])')
 xcrun simctl boot "$device"
-xcrun simctl bootstatus "$device" -b
+limit 400 xcrun simctl bootstatus "$device" -b
 xcrun simctl install "$device" "$app"
 
 launch() {
-    xcrun simctl launch --terminate-running-process "$device" $id -AppleLanguages "(fr)" "$@"
+    limit 90 xcrun simctl launch --terminate-running-process "$device" $id -AppleLanguages "(fr)" "$@"
 }
 picture() {
-    xcrun simctl io "$device" screenshot "$out/$1.png"
+    limit 60 xcrun simctl io "$device" screenshot "$out/$1.png"
 }
 
 # The empty library first. It also makes the folders.
@@ -46,15 +51,17 @@ status=0
 project="$(mktemp -d)"
 cp -R "$here/ui/." "$project"
 (cd "$project" && xcodegen generate)
-xcodebuild test -project "$project/Check.xcodeproj" -scheme Check \
-    -destination "id=$device" -resultBundlePath "$project/result.xcresult" || status=$?
+limit 900 xcodebuild test -project "$project/Check.xcodeproj" -scheme Check \
+    -destination "id=$device" -resultBundlePath "$project/result.xcresult" \
+    > "$out/xcodebuild.txt" 2>&1 < /dev/null || status=$?
+grep -E "Test Case|error:|TEST" "$out/xcodebuild.txt" || true
 mkdir -p "$out/ui"
 xcrun xcresulttool export attachments --path "$project/result.xcresult" \
     --output-path "$out/ui" || true
 
 # Sound last: the system stops apps that play sound when there is no output.
-launch -game lenny.3dsx
+launch -game lenny.3dsx || true
 sleep 20
-picture sound
+picture sound || true
 xcrun simctl spawn "$device" launchctl list | grep $id || echo "The app stopped with sound on"
 exit $status

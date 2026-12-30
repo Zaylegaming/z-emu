@@ -76,7 +76,7 @@ jobs:
           done
           ./.ci/macos-universal.sh
       - name: Check that the app starts
-        run: ./misc/macos-check.sh check
+        run: ./misc/macos-check.sh build/universal/bundle/Z-Emu.app check
       - uses: actions/upload-artifact@v7
         if: always()
         with:

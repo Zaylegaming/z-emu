@@ -79,14 +79,18 @@ workflows:
         script: |
           set -o pipefail
           BUILD_ARCH=x86_64 ./.ci/macos.sh 2>&1 | tee logs/x86_64.log
-      - name: Combine and check
+      - name: Combine
+        ignore_failure: true
+        script: |
+          set -eo pipefail
+          ./.ci/macos-universal.sh 2>&1 | tee logs/universal.log
+          mkdir -p artifacts
+          ditto -c -k --keepParent build/universal/bundle/Z-Emu.app artifacts/Z-Emu-macos.zip
+      - name: Check the start
         ignore_failure: true
         script: |
           set -o pipefail
-          ./.ci/macos-universal.sh 2>&1 | tee logs/universal.log
-          ./misc/macos-check.sh check 2>&1 | tee logs/check.log
-          mkdir -p artifacts
-          ditto -c -k --keepParent build/universal/bundle/Z-Emu.app artifacts/Z-Emu-macos.zip
+          ./misc/macos-check.sh build/universal/bundle/Z-Emu.app check 2>&1 | tee logs/check.log
       - name: Pack the logs
         script: zip -qr logs.zip logs check
     artifacts:
