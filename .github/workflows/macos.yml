@@ -1,0 +1,110 @@
+name: macOS
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths-ignore:
+      - "**.md"
+      - "src/ios/**"
+      - "src/android/**"
+      - "dist/apple/ios/**"
+      - ".github/workflows/ios.yml"
+
+concurrency:
+  group: macos-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    # Apple silicon and Intel builds are combined into one app below.
+    strategy:
+      matrix:
+        arch: [arm64, x86_64]
+    runs-on: macos-26
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_COMPILERCHECK: content
+      CCACHE_SLOPPINESS: time_macros
+      BUILD_ARCH: ${{ matrix.arch }}
+      OS: macos
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: actions/cache@v5
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: macos-${{ matrix.arch }}-${{ github.sha }}
+          restore-keys: macos-${{ matrix.arch }}-
+      - name: Install tools
+        run: brew install ccache ninja spirv-tools
+      - name: Install Conan
+        if: matrix.arch == 'arm64'
+        uses: conan-io/setup-conan@v1
+        with:
+          cache_packages: true
+      - name: Build FFmpeg
+        if: matrix.arch == 'arm64'
+        run: conan install
+               --output-folder=$HOME/conan
+               --generator=CMakeToolchain
+               --build=missing
+               -s os.version=13.4
+               -o "*:shared=True"
+               -o "*:with_libfdk_aac=False"
+               --requires=ffmpeg/7.1.5
+               -c "ffmpeg/*:tools.build:sharedlinkflags+=['-Wl,-flat_namespace']"
+               -c "ffmpeg/*:tools.build:exelinkflags+=['-Wl,-flat_namespace']"
+      - name: Build
+        run: ./.ci/macos.sh
+      - name: Pack
+        run: tar -C build/${{ matrix.arch }} -czf bundle-${{ matrix.arch }}.tar.gz bundle
+      - uses: actions/upload-artifact@v7
+        with:
+          name: bundle-${{ matrix.arch }}
+          path: bundle-${{ matrix.arch }}.tar.gz
+          retention-days: 3
+
+  universal:
+    needs: build
+    runs-on: macos-26
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          merge-multiple: true
+      - name: Combine
+        run: |
+          for arch in arm64 x86_64; do
+            mkdir -p build/$arch
+            tar -C build/$arch -xzf bundle-$arch.tar.gz
+          done
+          ./.ci/macos-universal.sh
+      - name: Check that the app starts
+        run: |
+          app=build/universal/bundle/Z-Emu.app
+          lipo -info "$app/Contents/MacOS/z-emu"
+          codesign --verify --deep --strict "$app"
+          "$app/Contents/MacOS/z-emu" & pid=$!
+          sleep 20
+          mkdir -p check
+          screencapture -x check/screen.png || true
+          cp -r "$HOME/Library/Application Support/Z Emu/log" check/ || true
+          kill -0 $pid
+          kill $pid
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: macos-check
+          path: check/
+          if-no-files-found: ignore
+      - name: Pack
+        run: ditto -c -k --keepParent build/universal/bundle/Z-Emu.app Z-Emu-macos.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Z-Emu-macos
+          path: Z-Emu-macos.zip

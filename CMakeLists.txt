@@ -282,8 +282,20 @@ endif()
 # =======================================================================
 # See misc/pgo/README.md for how the profile is recorded.
 set(PGO_PROFILE "${CMAKE_CURRENT_SOURCE_DIR}/misc/pgo/z-emu.profdata")
-if (ENABLE_PGO AND IS_RELEASE_BUILD AND NOT MSVC AND EXISTS "${PGO_PROFILE}"
-        AND CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 18)
+set(PGO_SUPPORTED OFF)
+if (ENABLE_PGO AND IS_RELEASE_BUILD AND NOT MSVC AND EXISTS "${PGO_PROFILE}")
+    if (CMAKE_CXX_COMPILER_ID STREQUAL "Clang" AND CMAKE_CXX_COMPILER_VERSION VERSION_GREATER_EQUAL 18)
+        set(PGO_SUPPORTED ON)
+    elseif (CMAKE_CXX_COMPILER_ID STREQUAL "AppleClang")
+        # Apple has its own version numbers, so check that the compiler can read the profile.
+        include(CheckCXXSourceCompiles)
+        set(CMAKE_REQUIRED_FLAGS "-fprofile-instr-use=${PGO_PROFILE}")
+        check_cxx_source_compiles("int main() { return 0; }" APPLE_CLANG_READS_PGO_PROFILE)
+        unset(CMAKE_REQUIRED_FLAGS)
+        set(PGO_SUPPORTED ${APPLE_CLANG_READS_PGO_PROFILE})
+    endif()
+endif()
+if (PGO_SUPPORTED)
     set(PGO_FLAGS
         "-fprofile-instr-use=${PGO_PROFILE}"
         # Code that differs between platforms does not match the profile, and is compiled as usual.
@@ -295,6 +307,8 @@ if (ENABLE_PGO AND IS_RELEASE_BUILD AND NOT MSVC AND EXISTS "${PGO_PROFILE}"
         list(APPEND PGO_FLAGS "-fprofile-remapping-file=${CMAKE_CURRENT_SOURCE_DIR}/misc/pgo/remap-mingw.txt")
     elseif (ANDROID)
         list(APPEND PGO_FLAGS "-fprofile-remapping-file=${CMAKE_CURRENT_SOURCE_DIR}/misc/pgo/remap-android.txt")
+    elseif (APPLE)
+        list(APPEND PGO_FLAGS "-fprofile-remapping-file=${CMAKE_CURRENT_SOURCE_DIR}/misc/pgo/remap-apple.txt")
     endif()
     add_compile_options("$<$<COMPILE_LANGUAGE:C,CXX>:${PGO_FLAGS}>")
     message(STATUS "PGO enabled")

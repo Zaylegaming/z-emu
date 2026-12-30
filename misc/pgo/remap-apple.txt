@@ -1,0 +1,7 @@
+# The profile was recorded on Linux x86-64, where u64 is "long". It is "long long" on Apple systems.
+type m y
+type l x
+# It was also recorded with libstdc++, and Apple systems have libc++, in an inline namespace.
+name St St3__1
+name Sa St9allocator
+name St7__cxx11 St3__1
