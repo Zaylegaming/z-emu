@@ -2,3 +2,7 @@
 # on Windows, so functions that take them have other mangled names.
 type m y
 type l x
+# It was also recorded with libstdc++, and the Windows builds have libc++, in an inline namespace.
+name St St3__1
+name Sa St9allocator
+name St7__cxx11 St3__1
