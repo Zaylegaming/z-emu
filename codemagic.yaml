@@ -1,5 +1,6 @@
 # Builds for Apple devices on https://codemagic.io, when GitHub Actions is not available.
-# Start them by hand: the free plan has a limited number of minutes.
+# Start them by hand: the free plan has a limited number of minutes. A build that ends without an
+# app has failed: the steps go on after an error, so that logs.zip tells as much as possible.
 workflows:
   ios:
     name: iOS
@@ -20,11 +21,13 @@ workflows:
           git submodule update --init --recursive
           brew install ccache ninja
       - name: Build for devices
+        ignore_failure: true
         script: |
           set -o pipefail
           mkdir -p logs
           ./.ci/ios.sh iphoneos 2>&1 | tee logs/iphoneos.log
       - name: Build for the simulator
+        ignore_failure: true
         script: |
           set -o pipefail
           ./.ci/ios.sh iphonesimulator 2>&1 | tee logs/iphonesimulator.log
@@ -34,10 +37,11 @@ workflows:
           set -o pipefail
           ./misc/ios-check/run.sh "build/iphonesimulator/pack/Payload/Z Emu.app" check 2>&1 \
               | tee logs/check.log
+      - name: Pack the logs
+        script: zip -qr logs.zip logs check
     artifacts:
       - artifacts/*
-      - logs/*
-      - check/**
+      - logs.zip
 
   macos:
     name: macOS
@@ -60,26 +64,31 @@ workflows:
           brew install ccache ninja spirv-tools conan
           conan profile detect --exist-ok
       - name: Build FFmpeg
+        ignore_failure: true
         script: |
           set -o pipefail
           mkdir -p logs
           ./.ci/macos-ffmpeg.sh 2>&1 | tee logs/ffmpeg.log
       - name: Build for Apple silicon
+        ignore_failure: true
         script: |
           set -o pipefail
           BUILD_ARCH=arm64 ./.ci/macos.sh 2>&1 | tee logs/arm64.log
       - name: Build for Intel
+        ignore_failure: true
         script: |
           set -o pipefail
           BUILD_ARCH=x86_64 ./.ci/macos.sh 2>&1 | tee logs/x86_64.log
       - name: Combine and check
+        ignore_failure: true
         script: |
           set -o pipefail
           ./.ci/macos-universal.sh 2>&1 | tee logs/universal.log
           ./misc/macos-check.sh check 2>&1 | tee logs/check.log
           mkdir -p artifacts
           ditto -c -k --keepParent build/universal/bundle/Z-Emu.app artifacts/Z-Emu-macos.zip
+      - name: Pack the logs
+        script: zip -qr logs.zip logs check
     artifacts:
       - artifacts/*
-      - logs/*
-      - check/**
+      - logs.zip
