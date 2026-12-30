@@ -21,9 +21,9 @@ UIImage* MakeIcon(const std::vector<u16>& pixels) {
         rgba[i * 4 + 3] = 255;
     }
     CGColorSpaceRef color_space = CGColorSpaceCreateDeviceRGB();
-    CGContextRef context = CGBitmapContextCreate(
-        rgba.data(), SIZE, SIZE, 8, SIZE * 4, color_space,
-        static_cast<uint32_t>(kCGImageAlphaNoneSkipLast) | kCGBitmapByteOrder32Big);
+    CGContextRef context = CGBitmapContextCreate(rgba.data(), SIZE, SIZE, 8, SIZE * 4, color_space,
+                                                 static_cast<uint32_t>(kCGImageAlphaNoneSkipLast) |
+                                                     kCGBitmapByteOrder32Big);
     CGImageRef image = CGBitmapContextCreateImage(context);
     UIImage* result = [UIImage imageWithCGImage:image];
     CGImageRelease(image);
@@ -105,19 +105,19 @@ bool IsInstallable(NSURL* url) {
     }
     const std::string folder = ToString(GetGamesFolder().path);
     dispatch_async(_queue, ^{
-        __block std::vector<IOSFrontend::GameInfo> games = IOSFrontend::ListGames(folder);
-        dispatch_async(dispatch_get_main_queue(), ^{
-            self->_games = std::move(games);
-            self->_loaded = YES;
-            [self->_icons removeAllObjects];
-            for (const auto& game : self->_games) {
-                self->_icons[ToNSString(game.path)] = MakeIcon(game.icon);
-            }
-            [self.tableView reloadData];
-            [self.refreshControl endRefreshing];
-            [self updateEmptyLabel];
-            [self startGameFromArguments];
-        });
+      __block std::vector<IOSFrontend::GameInfo> games = IOSFrontend::ListGames(folder);
+      dispatch_async(dispatch_get_main_queue(), ^{
+        self->_games = std::move(games);
+        self->_loaded = YES;
+        [self->_icons removeAllObjects];
+        for (const auto& game : self->_games) {
+            self->_icons[ToNSString(game.path)] = MakeIcon(game.icon);
+        }
+        [self.tableView reloadData];
+        [self.refreshControl endRefreshing];
+        [self updateEmptyLabel];
+        [self startGameFromArguments];
+      });
     });
 }
 
@@ -179,43 +179,42 @@ bool IsInstallable(NSURL* url) {
 }
 
 - (void)importFiles:(NSArray<NSURL*>*)urls {
-    UIAlertController* progress = [UIAlertController
-        alertControllerWithTitle:Localized(@"Ajout en cours", @"Adding")
-                         message:urls.firstObject.lastPathComponent
-                  preferredStyle:UIAlertControllerStyleAlert];
+    UIAlertController* progress =
+        [UIAlertController alertControllerWithTitle:Localized(@"Ajout en cours", @"Adding")
+                                            message:urls.firstObject.lastPathComponent
+                                     preferredStyle:UIAlertControllerStyleAlert];
     [self presentViewController:progress animated:YES completion:nil];
 
     NSURL* folder = GetGamesFolder();
     dispatch_async(_queue, ^{
-        NSMutableArray<NSString*>* errors = [NSMutableArray array];
-        for (NSURL* url in urls) {
-            NSString* name = url.lastPathComponent;
-            dispatch_async(dispatch_get_main_queue(), ^{
-                progress.message = name;
-            });
-            const BOOL is_scoped = [url startAccessingSecurityScopedResource];
-            NSString* error = IsInstallable(url) ? [self install:url progress:progress]
-                                                 : [self copy:url toFolder:folder];
-            if (is_scoped) {
-                [url stopAccessingSecurityScopedResource];
-            }
-            if (error) {
-                [errors addObject:[NSString stringWithFormat:@"%@ : %@", name, error]];
-            }
-        }
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [progress dismissViewControllerAnimated:YES
-                                         completion:^{
-                                             if (errors.count > 0) {
-                                                 ShowMessage(
-                                                     self,
-                                                     Localized(@"Ajout impossible",
-                                                               @"Could not add"),
-                                                     [errors componentsJoinedByString:@"\n"], nil);
-                                             }
-                                             [self reload];
-                                         }];
-        });
+      NSMutableArray<NSString*>* errors = [NSMutableArray array];
+      for (NSURL* url in urls) {
+          NSString* name = url.lastPathComponent;
+          dispatch_async(dispatch_get_main_queue(), ^{
+            progress.message = name;
+          });
+          const BOOL is_scoped = [url startAccessingSecurityScopedResource];
+          NSString* error = IsInstallable(url) ? [self install:url progress:progress]
+                                               : [self copy:url toFolder:folder];
+          if (is_scoped) {
+              [url stopAccessingSecurityScopedResource];
+          }
+          if (error) {
+              [errors addObject:[NSString stringWithFormat:@"%@ : %@", name, error]];
+          }
+      }
+      dispatch_async(dispatch_get_main_queue(), ^{
+        [progress
+            dismissViewControllerAnimated:YES
+                               completion:^{
+                                 if (errors.count > 0) {
+                                     ShowMessage(self,
+                                                 Localized(@"Ajout impossible", @"Could not add"),
+                                                 [errors componentsJoinedByString:@"\n"], nil);
+                                 }
+                                 [self reload];
+                               }];
+      });
     });
 }
 
@@ -245,7 +244,8 @@ bool IsInstallable(NSURL* url) {
     NSInteger last_percentage = -1;
     NSString* name = url.lastPathComponent;
     const auto result = IOSFrontend::InstallCIA(
-        ToString(url.path), [&last_percentage, name, progress](std::size_t done, std::size_t total) {
+        ToString(url.path),
+        [&last_percentage, name, progress](std::size_t done, std::size_t total) {
             const NSInteger percentage =
                 total == 0 ? 0 : static_cast<NSInteger>(static_cast<u64>(done) * 100 / total);
             if (percentage == last_percentage) {
@@ -253,8 +253,8 @@ bool IsInstallable(NSURL* url) {
             }
             last_percentage = percentage;
             dispatch_async(dispatch_get_main_queue(), ^{
-                progress.message = [NSString stringWithFormat:@"%@\n%ld %%", name,
-                                                              static_cast<long>(percentage)];
+              progress.message =
+                  [NSString stringWithFormat:@"%@\n%ld %%", name, static_cast<long>(percentage)];
             });
         });
     switch (result) {
@@ -290,10 +290,10 @@ bool IsInstallable(NSURL* url) {
     }
     const auto& game = _games[indexPath.row];
     cell.textLabel.text = ToNSString(game.title);
-    cell.detailTextLabel.text =
-        game.is_encrypted ? Localized(@"Jeu chiffré, il ne peut pas être lancé",
-                                      @"Encrypted game, it cannot be started")
-                          : ToNSString(game.publisher);
+    cell.detailTextLabel.text = game.is_encrypted
+                                    ? Localized(@"Jeu chiffré, il ne peut pas être lancé",
+                                                @"Encrypted game, it cannot be started")
+                                    : ToNSString(game.publisher);
     cell.imageView.image =
         _icons[ToNSString(game.path)] ?: [UIImage systemImageNamed:@"gamecontroller"];
     return cell;
@@ -314,8 +314,8 @@ bool IsInstallable(NSURL* url) {
         contextualActionWithStyle:UIContextualActionStyleDestructive
                             title:Localized(@"Supprimer", @"Delete")
                           handler:^(UIContextualAction*, UIView*, void (^completion)(BOOL)) {
-                              [self confirmRemoval:path];
-                              completion(NO);
+                            [self confirmRemoval:path];
+                            completion(NO);
                           }];
     return [UISwipeActionsConfiguration configurationWithActions:@[ remove ]];
 }
@@ -331,9 +331,9 @@ bool IsInstallable(NSURL* url) {
     [alert addAction:[UIAlertAction actionWithTitle:Localized(@"Supprimer", @"Delete")
                                               style:UIAlertActionStyleDestructive
                                             handler:^(UIAlertAction*) {
-                                                [NSFileManager.defaultManager removeItemAtPath:path
-                                                                                         error:nil];
-                                                [self reload];
+                                              [NSFileManager.defaultManager removeItemAtPath:path
+                                                                                       error:nil];
+                                              [self reload];
                                             }]];
     [self presentViewController:alert animated:YES completion:nil];
 }

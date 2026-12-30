@@ -117,14 +117,12 @@ std::string GetFileName(const std::string& path) {
 
 void FindPrograms(const std::string& directory, bool is_installed, std::vector<GameInfo>& games) {
     FileUtil::ForeachDirectoryEntry(
-        nullptr, directory,
-        [&](u64*, const std::string& parent, const std::string& name) {
+        nullptr, directory, [&](u64*, const std::string& parent, const std::string& name) {
             // Skip hidden files, such as the ones that macOS adds to archives.
             if (name.empty() || name[0] == '.') {
                 return true;
             }
-            const std::string path =
-                parent.ends_with('/') ? parent + name : parent + '/' + name;
+            const std::string path = parent.ends_with('/') ? parent + name : parent + '/' + name;
             if (FileUtil::IsDirectory(path)) {
                 FindPrograms(path, is_installed, games);
             } else if (auto game = ReadGameInfo(path); game) {
@@ -267,8 +265,7 @@ void Emulation::ApplyOptions(const Options& options) {
 
 void Emulation::Start(const std::string& path,
                       const Frontend::EmuWindow::WindowSystemInfo& window_info, u32 width,
-                      u32 height, bool is_portrait, const Options& options,
-                      Callbacks callbacks_) {
+                      u32 height, bool is_portrait, const Options& options, Callbacks callbacks_) {
     Stop();
     callbacks = std::move(callbacks_);
     input->Reset();
@@ -353,9 +350,8 @@ Core::System::ResultStatus Emulation::RunUntilStopped(const std::stop_token& sto
     std::atomic<bool> stop_loading{false};
     const std::stop_callback on_stop{stop_token, [&stop_loading] { stop_loading = true; }};
     system.GPU().Renderer().Rasterizer()->LoadDefaultDiskResources(
-        stop_loading,
-        [this](VideoCore::LoadCallbackStage, std::size_t done, std::size_t total,
-               const std::string&) {
+        stop_loading, [this](VideoCore::LoadCallbackStage, std::size_t done, std::size_t total,
+                             const std::string&) {
             if (callbacks.on_progress) {
                 callbacks.on_progress(done, total);
             }

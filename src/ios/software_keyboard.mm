@@ -26,9 +26,9 @@ NSString* GetRefusalText(const IOSFrontend::TextRequest& request) {
                                                     @"Exactly %d characters are needed."),
                                           config.max_text_length];
     case ValidationError::MaxLengthExceeded:
-        return [NSString stringWithFormat:Localized(@"Maximum %d caractères.",
-                                                    @"At most %d characters."),
-                                          config.max_text_length];
+        return [NSString
+            stringWithFormat:Localized(@"Maximum %d caractères.", @"At most %d characters."),
+                             config.max_text_length];
     case ValidationError::BlankInputNotAllowed:
     case ValidationError::EmptyInputNotAllowed:
         return Localized(@"Écris quelque chose.", @"Write something.");
@@ -38,26 +38,23 @@ NSString* GetRefusalText(const IOSFrontend::TextRequest& request) {
 }
 
 NSArray<NSString*>* GetButtonTitles(const Frontend::KeyboardConfig& config) {
-    NSArray<NSString*>* titles = nil;
+    const auto get_title = [&config](std::size_t index, NSString* usual_title) {
+        const auto& titles = config.button_text;
+        return index < titles.size() && !titles[index].empty() ? ToNSString(titles[index])
+                                                               : usual_title;
+    };
+    // The texts are always in this order, even when there are fewer buttons.
+    NSString* cancel = get_title(0, Localized(@"Annuler", @"Cancel"));
+    NSString* forgot = get_title(1, Localized(@"J'ai oublié", @"I forgot"));
+    NSString* confirm = get_title(2, @"OK");
     switch (config.button_config) {
     case Frontend::ButtonConfig::Dual:
-        titles = @[ Localized(@"Annuler", @"Cancel"), @"OK" ];
-        break;
+        return @[ cancel, confirm ];
     case Frontend::ButtonConfig::Triple:
-        titles =
-            @[ Localized(@"Annuler", @"Cancel"), Localized(@"J'ai oublié", @"I forgot"), @"OK" ];
-        break;
+        return @[ cancel, forgot, confirm ];
     default:
-        titles = @[ @"OK" ];
-        break;
+        return @[ confirm ];
     }
-    NSMutableArray<NSString*>* result = [titles mutableCopy];
-    for (NSUInteger i = 0; i < result.count && i < config.button_text.size(); ++i) {
-        if (!config.button_text[i].empty()) {
-            result[i] = ToNSString(config.button_text[i]);
-        }
-    }
-    return result;
 }
 
 } // Anonymous namespace
@@ -72,10 +69,10 @@ void AskForText(UIViewController* controller, const IOSFrontend::TextRequest& re
                                      preferredStyle:UIAlertControllerStyleAlert];
     const BOOL is_number = config.type == Frontend::KeyboardType::NumPad;
     [alert addTextFieldWithConfigurationHandler:^(UITextField* field) {
-        field.text = previous_text;
-        field.placeholder = hint;
-        field.keyboardType = is_number ? UIKeyboardTypeNumberPad : UIKeyboardTypeDefault;
-        field.autocorrectionType = UITextAutocorrectionTypeNo;
+      field.text = previous_text;
+      field.placeholder = hint;
+      field.keyboardType = is_number ? UIKeyboardTypeNumberPad : UIKeyboardTypeDefault;
+      field.autocorrectionType = UITextAutocorrectionTypeNo;
     }];
 
     NSArray<NSString*>* titles = GetButtonTitles(config);
@@ -86,10 +83,10 @@ void AskForText(UIViewController* controller, const IOSFrontend::TextRequest& re
             actionWithTitle:titles[i]
                       style:UIAlertActionStyleDefault
                     handler:^(UIAlertAction*) {
-                        NSString* text = weak_alert.textFields.firstObject.text ?: @"";
-                        on_answer(text);
-                        IOSFrontend::Emulation::GetInstance().AnswerText(ToString(text),
-                                                                         static_cast<u8>(i));
+                      NSString* text = weak_alert.textFields.firstObject.text ?: @"";
+                      on_answer(text);
+                      IOSFrontend::Emulation::GetInstance().AnswerText(ToString(text),
+                                                                       static_cast<u8>(i));
                     }];
         [alert addAction:action];
         if (is_confirmation) {

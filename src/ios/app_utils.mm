@@ -28,8 +28,8 @@ std::string ToString(NSString* text) {
 /// Finds a folder by either of its names, so that it stays the same if the language changes.
 static NSURL* GetDocumentsFolder(NSString* french, NSString* english) {
     NSFileManager* files = NSFileManager.defaultManager;
-    NSURL* documents = [files URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask]
-                           .firstObject;
+    NSURL* documents =
+        [files URLsForDirectory:NSDocumentDirectory inDomains:NSUserDomainMask].firstObject;
     for (NSString* name in @[ french, english ]) {
         NSURL* folder = [documents URLByAppendingPathComponent:name isDirectory:YES];
         if ([files fileExistsAtPath:folder.path]) {
@@ -38,10 +38,7 @@ static NSURL* GetDocumentsFolder(NSString* french, NSString* english) {
     }
     NSURL* folder = [documents URLByAppendingPathComponent:Localized(french, english)
                                                isDirectory:YES];
-    [files createDirectoryAtURL:folder
-        withIntermediateDirectories:YES
-                         attributes:nil
-                              error:nil];
+    [files createDirectoryAtURL:folder withIntermediateDirectories:YES attributes:nil error:nil];
     return folder;
 }
 
@@ -65,8 +62,7 @@ bool IsJitAvailable() {
     constexpr unsigned int CS_OPS_STATUS = 0;
     constexpr uint32_t CS_DEBUGGED = 0x10000000;
     uint32_t flags = 0;
-    return csops(getpid(), CS_OPS_STATUS, &flags, sizeof(flags)) == 0 &&
-           (flags & CS_DEBUGGED) != 0;
+    return csops(getpid(), CS_OPS_STATUS, &flags, sizeof(flags)) == 0 && (flags & CS_DEBUGGED) != 0;
 #endif
 }
 
@@ -125,9 +121,9 @@ void ShowMessage(UIViewController* controller, NSString* title, NSString* messag
     [alert addAction:[UIAlertAction actionWithTitle:@"OK"
                                               style:UIAlertActionStyleDefault
                                             handler:^(UIAlertAction*) {
-                                                if (on_close) {
-                                                    on_close();
-                                                }
+                                              if (on_close) {
+                                                  on_close();
+                                              }
                                             }]];
     [controller presentViewController:alert animated:YES completion:nil];
 }

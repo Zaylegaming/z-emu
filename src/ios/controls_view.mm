@@ -66,8 +66,7 @@ CGRect MakeSquare(CGFloat center_x, CGFloat center_y, CGFloat size) {
         self.opaque = NO;
         self.backgroundColor = UIColor.clearColor;
         self.contentMode = UIViewContentModeRedraw;
-        _feedback = [[UIImpactFeedbackGenerator alloc]
-            initWithStyle:UIImpactFeedbackStyleLight];
+        _feedback = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
 
         NSNotificationCenter* center = NSNotificationCenter.defaultCenter;
         [center addObserver:self
@@ -190,11 +189,11 @@ CGRect MakeSquare(CGFloat center_x, CGFloat center_y, CGFloat size) {
               label:@"L"
               frame:CGRectMake(left, shoulder_y, shoulder_width, small_height)
               round:NO];
-    [self addButton:NativeButton::ZL
-              label:@"ZL"
-              frame:CGRectMake(left + shoulder_width + gap, shoulder_y, shoulder_width,
-                               small_height)
-              round:NO];
+    [self
+        addButton:NativeButton::ZL
+            label:@"ZL"
+            frame:CGRectMake(left + shoulder_width + gap, shoulder_y, shoulder_width, small_height)
+            round:NO];
     [self addButton:NativeButton::ZR
               label:@"ZR"
               frame:CGRectMake(right - shoulder_width * 2 - gap, shoulder_y, shoulder_width,
@@ -244,8 +243,7 @@ CGRect MakeSquare(CGFloat center_x, CGFloat center_y, CGFloat size) {
     const CGFloat middle = CGRectGetMidX(area);
     [self addButton:NativeButton::Select
               label:@"SELECT"
-              frame:CGRectMake(middle - small_width * 1.5 - gap, small_y, small_width,
-                               small_height)
+              frame:CGRectMake(middle - small_width * 1.5 - gap, small_y, small_width, small_height)
               round:NO];
     [self addButton:NativeButton::Home
               label:@"HOME"
@@ -253,8 +251,7 @@ CGRect MakeSquare(CGFloat center_x, CGFloat center_y, CGFloat size) {
               round:NO];
     [self addButton:NativeButton::Start
               label:@"START"
-              frame:CGRectMake(middle + small_width * 0.5 + gap, small_y, small_width,
-                               small_height)
+              frame:CGRectMake(middle + small_width * 0.5 + gap, small_y, small_width, small_height)
               round:NO];
 }
 
@@ -269,9 +266,9 @@ CGRect MakeSquare(CGFloat center_x, CGFloat center_y, CGFloat size) {
         [self drawPath:path pressed:_touchStates[button.id]];
         [self drawLabel:button.label
                 inFrame:button.frame
-                   size:button.is_round ? button.frame.size.height * 0.45
-                                        : button.frame.size.height *
-                                              (button.label.length > 2 ? 0.36 : 0.52)];
+                   size:button.is_round
+                            ? button.frame.size.height * 0.45
+                            : button.frame.size.height * (button.label.length > 2 ? 0.36 : 0.52)];
     }
 
     if (!CGRectIsEmpty(_circlePad)) {
@@ -300,8 +297,8 @@ CGRect MakeSquare(CGFloat center_x, CGFloat center_y, CGFloat size) {
             {NativeButton::Right, 1, 0, @"▶"},
         };
         for (const auto& direction : arms) {
-            const CGRect frame = MakeSquare(center.x + direction.x * arm,
-                                            center.y + direction.y * arm, arm * 0.98);
+            const CGRect frame =
+                MakeSquare(center.x + direction.x * arm, center.y + direction.y * arm, arm * 0.98);
             [self drawPath:[UIBezierPath bezierPathWithRoundedRect:frame cornerRadius:arm * 0.2]
                    pressed:_touchStates[direction.id]];
             // U+FE0E asks for a plain symbol instead of an emoji.
@@ -344,8 +341,7 @@ CGRect MakeSquare(CGFloat center_x, CGFloat center_y, CGFloat size) {
 }
 
 - (TouchRole)roleAt:(CGPoint)point {
-    if (CGRectContainsPoint(CGRectInset(_circlePad, -8, -8), point) &&
-        !CGRectIsEmpty(_circlePad)) {
+    if (CGRectContainsPoint(CGRectInset(_circlePad, -8, -8), point) && !CGRectIsEmpty(_circlePad)) {
         return TouchRole::CirclePad;
     }
     if ([self buttonAt:point] >= 0 ||
@@ -490,7 +486,7 @@ CGRect MakeSquare(CGFloat center_x, CGFloat center_y, CGFloat size) {
     __weak ControlsView* weak_self = self;
     connected.extendedGamepad.valueChangedHandler =
         ^(GCExtendedGamepad* gamepad, GCControllerElement* element) {
-            [weak_self gamepadChanged:gamepad];
+          [weak_self gamepadChanged:gamepad];
         };
 }
 

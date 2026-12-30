@@ -63,8 +63,8 @@
 - (UISceneConfiguration*)application:(UIApplication*)application
     configurationForConnectingSceneSession:(UISceneSession*)session
                                    options:(UISceneConnectionOptions*)options {
-    UISceneConfiguration* configuration =
-        [UISceneConfiguration configurationWithName:nil sessionRole:session.role];
+    UISceneConfiguration* configuration = [UISceneConfiguration configurationWithName:nil
+                                                                          sessionRole:session.role];
     configuration.delegateClass = SceneDelegate.class;
     return configuration;
 }

@@ -21,8 +21,9 @@ NSString* GetStopText(ResultStatus status) {
         return Localized(@"Ce fichier n'est pas un jeu 3DS, ou il est abîmé.",
                          @"This file is not a 3DS game, or it is damaged.");
     case ResultStatus::ErrorLoader_ErrorEncrypted:
-        return Localized(@"Ce jeu est chiffré. Il faut une copie déchiffrée, faite avec ta console.",
-                         @"This game is encrypted. Use a decrypted copy, made with your console.");
+        return Localized(
+            @"Ce jeu est chiffré. Il faut une copie déchiffrée, faite avec ta console.",
+            @"This game is encrypted. Use a decrypted copy, made with your console.");
     case ResultStatus::ErrorLoader_ErrorGbaTitle:
         return Localized(@"Les jeux Game Boy Advance de la console virtuelle ne marchent pas.",
                          @"Game Boy Advance titles from the Virtual Console do not work.");
@@ -110,8 +111,8 @@ NSString* GetStopText(ResultStatus status) {
     _statusLabel.textColor = UIColor.whiteColor;
     _statusLabel.textAlignment = NSTextAlignmentCenter;
     _statusLabel.numberOfLines = 0;
-    _statusLabel.text = [NSString
-        stringWithFormat:Localized(@"Chargement de %@", @"Loading %@"), _gameTitle];
+    _statusLabel.text =
+        [NSString stringWithFormat:Localized(@"Chargement de %@", @"Loading %@"), _gameTitle];
     [self.view addSubview:_statusLabel];
     _spinner = [[UIActivityIndicatorView alloc]
         initWithActivityIndicatorStyle:UIActivityIndicatorViewStyleLarge];
@@ -120,12 +121,11 @@ NSString* GetStopText(ResultStatus status) {
     [self.view addSubview:_spinner];
 
     _controls = [[ControlsView alloc] initWithFrame:self.view.bounds];
-    _controls.autoresizingMask =
-        UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
+    _controls.autoresizingMask = UIViewAutoresizingFlexibleWidth | UIViewAutoresizingFlexibleHeight;
     _controls.delegate = self;
     __weak GameViewController* weak_self = self;
     _controls.onButtonsHiddenChange = ^{
-        [weak_self.view setNeedsLayout];
+      [weak_self.view setNeedsLayout];
     };
     [self.view addSubview:_controls];
 
@@ -224,9 +224,8 @@ NSString* GetStopText(ResultStatus status) {
     }
     _pixelSize = size;
     if (_wasStarted) {
-        IOSFrontend::Emulation::GetInstance().Resize(static_cast<u32>(size.width),
-                                                     static_cast<u32>(size.height),
-                                                     [self isPortrait]);
+        IOSFrontend::Emulation::GetInstance().Resize(
+            static_cast<u32>(size.width), static_cast<u32>(size.height), [self isPortrait]);
     } else {
         [self startIfReady];
     }
@@ -258,34 +257,34 @@ NSString* GetStopText(ResultStatus status) {
     IOSFrontend::Callbacks callbacks;
     callbacks.on_started = [=] {
         on_main_thread(^{
-            [weak_self gameStarted];
+          [weak_self gameStarted];
         });
     };
     callbacks.on_progress = [=](std::size_t done, std::size_t total) {
         on_main_thread(^{
-            [weak_self showProgress:done of:total];
+          [weak_self showProgress:done of:total];
         });
     };
     callbacks.on_stopped = [=](ResultStatus status, std::string details) {
         NSString* text = ToNSString(details);
         on_main_thread(^{
-            [weak_self gameStopped:status details:text];
+          [weak_self gameStopped:status details:text];
         });
     };
     callbacks.on_state_error = [=](ResultStatus status) {
         on_main_thread(^{
-            [weak_self stateFailed:status];
+          [weak_self stateFailed:status];
         });
     };
     callbacks.on_text_requested = [=](IOSFrontend::TextRequest request) {
         on_main_thread(^{
-            [weak_self askForText:request];
+          [weak_self askForText:request];
         });
     };
     if (!_speedLabel.hidden) {
         callbacks.on_speed = [=](double fps, double speed) {
             on_main_thread(^{
-                [weak_self showSpeed:speed fps:fps];
+              [weak_self showSpeed:speed fps:fps];
             });
         };
     }
@@ -303,10 +302,9 @@ NSString* GetStopText(ResultStatus status) {
     if (total == 0) {
         return;
     }
-    _statusLabel.text = [NSString
-        stringWithFormat:Localized(@"Préparation des effets\n%zu sur %zu",
-                                   @"Preparing effects\n%zu of %zu"),
-                         done, total];
+    _statusLabel.text = [NSString stringWithFormat:Localized(@"Préparation des effets\n%zu sur %zu",
+                                                             @"Preparing effects\n%zu of %zu"),
+                                                   done, total];
     [self.view setNeedsLayout];
 }
 
@@ -325,20 +323,19 @@ NSString* GetStopText(ResultStatus status) {
         text = [NSString stringWithFormat:@"%@\n\n%@", text, details];
     }
     [self showAlert:^{
-        ShowMessage(self, self->_gameTitle, text, ^{
-            [self close];
-        });
+      ShowMessage(self, self->_gameTitle, text, ^{
+        [self close];
+      });
     }];
 }
 
 - (void)stateFailed:(ResultStatus)status {
-    NSString* text =
-        status == ResultStatus::ErrorSavestateBuildMismatch
-            ? Localized(@"Cette sauvegarde rapide vient d'une autre version de Z Emu.",
-                        @"This save state comes from another version of Z Emu.")
-            : Localized(@"La sauvegarde rapide a échoué.", @"The save state failed.");
+    NSString* text = status == ResultStatus::ErrorSavestateBuildMismatch
+                         ? Localized(@"Cette sauvegarde rapide vient d'une autre version de Z Emu.",
+                                     @"This save state comes from another version of Z Emu.")
+                         : Localized(@"La sauvegarde rapide a échoué.", @"The save state failed.");
     [self showAlert:^{
-        ShowMessage(self, self->_gameTitle, text, nil);
+      ShowMessage(self, self->_gameTitle, text, nil);
     }];
 }
 
@@ -347,9 +344,9 @@ NSString* GetStopText(ResultStatus status) {
     NSString* previous_text =
         copy.refusal == Frontend::ValidationError::None && copy.message.empty() ? nil : _lastText;
     [self showAlert:^{
-        AskForText(self, copy, previous_text, ^(NSString* text) {
-            self->_lastText = text;
-        });
+      AskForText(self, copy, previous_text, ^(NSString* text) {
+        self->_lastText = text;
+      });
     }];
 }
 
@@ -361,8 +358,8 @@ NSString* GetStopText(ResultStatus status) {
     if (self.presentedViewController) {
         [self dismissViewControllerAnimated:NO
                                  completion:^{
-                                     [self closeMenu];
-                                     show();
+                                   [self closeMenu];
+                                   show();
                                  }];
     } else {
         show();
@@ -376,10 +373,10 @@ NSString* GetStopText(ResultStatus status) {
     _isClosing = YES;
     // The emulation thread may need this one while it stops, so do not wait here.
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        IOSFrontend::Emulation::GetInstance().Stop();
-        dispatch_async(dispatch_get_main_queue(), ^{
-            [self.presentingViewController dismissViewControllerAnimated:YES completion:nil];
-        });
+      IOSFrontend::Emulation::GetInstance().Stop();
+      dispatch_async(dispatch_get_main_queue(), ^{
+        [self.presentingViewController dismissViewControllerAnimated:YES completion:nil];
+      });
     });
 }
 
@@ -410,7 +407,7 @@ NSString* GetStopText(ResultStatus status) {
     [sheet addAction:[UIAlertAction actionWithTitle:Localized(@"Reprendre", @"Resume")
                                               style:UIAlertActionStyleCancel
                                             handler:^(UIAlertAction*) {
-                                                [self closeMenu];
+                                              [self closeMenu];
                                             }]];
     return sheet;
 }
@@ -432,33 +429,33 @@ NSString* GetStopText(ResultStatus status) {
         [menu addAction:[UIAlertAction actionWithTitle:title
                                                  style:style
                                                handler:^(UIAlertAction*) {
-                                                   action();
+                                                 action();
                                                }]];
     };
     if (_statusLabel.hidden) {
         add(Localized(@"Sauvegarde rapide", @"Save state"), UIAlertActionStyleDefault, ^{
-            [self openStateMenuForSaving:YES];
+          [self openStateMenuForSaving:YES];
         });
         add(Localized(@"Charger une sauvegarde rapide", @"Load state"), UIAlertActionStyleDefault,
             ^{
-                [self openStateMenuForSaving:NO];
+              [self openStateMenuForSaving:NO];
             });
         add(Localized(@"Inverser les écrans", @"Swap screens"), UIAlertActionStyleDefault, ^{
-            IOSFrontend::Emulation::GetInstance().SwapScreens();
-            [self closeMenu];
+          IOSFrontend::Emulation::GetInstance().SwapScreens();
+          [self closeMenu];
         });
         if (![self isPortrait]) {
             add(Localized(@"Disposition des écrans", @"Screen layout"), UIAlertActionStyleDefault,
                 ^{
-                    [self openLayoutMenu];
+                  [self openLayoutMenu];
                 });
         }
         add(Localized(@"Vitesse", @"Speed"), UIAlertActionStyleDefault, ^{
-            [self openSpeedMenu];
+          [self openSpeedMenu];
         });
     }
     add(Localized(@"Quitter le jeu", @"Quit the game"), UIAlertActionStyleDestructive, ^{
-        [self close];
+      [self close];
     });
     [self presentViewController:menu animated:YES completion:nil];
 }
@@ -476,21 +473,24 @@ NSString* GetStopText(ResultStatus status) {
     for (u32 slot = 1; slot <= NUM_SLOTS && slot < times.size(); ++slot) {
         const u64 time = times[slot];
         NSString* date =
-            time == 0 ? Localized(@"vide", @"empty")
-                      : [formatter stringFromDate:[NSDate dateWithTimeIntervalSince1970:
-                                                              static_cast<NSTimeInterval>(time)]];
-        UIAlertAction* action = [UIAlertAction
-            actionWithTitle:[NSString stringWithFormat:@"%u : %@", slot, date]
-                      style:UIAlertActionStyleDefault
-                    handler:^(UIAlertAction*) {
-                        auto& emulation = IOSFrontend::Emulation::GetInstance();
-                        if (is_saving) {
-                            emulation.SaveState(slot);
-                        } else {
-                            emulation.LoadState(slot);
-                        }
-                        [self closeMenu];
-                    }];
+            time == 0
+                ? Localized(@"vide", @"empty")
+                : [formatter
+                      stringFromDate:[NSDate
+                                         dateWithTimeIntervalSince1970:static_cast<NSTimeInterval>(
+                                                                           time)]];
+        UIAlertAction* action =
+            [UIAlertAction actionWithTitle:[NSString stringWithFormat:@"%u : %@", slot, date]
+                                     style:UIAlertActionStyleDefault
+                                   handler:^(UIAlertAction*) {
+                                     auto& emulation = IOSFrontend::Emulation::GetInstance();
+                                     if (is_saving) {
+                                         emulation.SaveState(slot);
+                                     } else {
+                                         emulation.LoadState(slot);
+                                     }
+                                     [self closeMenu];
+                                   }];
         action.enabled = is_saving || time != 0;
         [sheet addAction:action];
     }
@@ -509,17 +509,17 @@ NSString* GetStopText(ResultStatus status) {
     };
     for (const auto& [title, layout] : layouts) {
         const LayoutOption value = layout;
-        [sheet addAction:[UIAlertAction
-                             actionWithTitle:title
-                                       style:UIAlertActionStyleDefault
-                                     handler:^(UIAlertAction*) {
-                                         IOSFrontend::Emulation::GetInstance().SetLandscapeLayout(
-                                             value);
-                                         [NSUserDefaults.standardUserDefaults
-                                             setInteger:static_cast<NSInteger>(value)
-                                                 forKey:@"layout"];
-                                         [self closeMenu];
-                                     }]];
+        [sheet
+            addAction:[UIAlertAction
+                          actionWithTitle:title
+                                    style:UIAlertActionStyleDefault
+                                  handler:^(UIAlertAction*) {
+                                    IOSFrontend::Emulation::GetInstance().SetLandscapeLayout(value);
+                                    [NSUserDefaults.standardUserDefaults
+                                        setInteger:static_cast<NSInteger>(value)
+                                            forKey:@"layout"];
+                                    [self closeMenu];
+                                  }]];
     }
     [self presentViewController:sheet animated:YES completion:nil];
 }
@@ -533,13 +533,13 @@ NSString* GetStopText(ResultStatus status) {
     };
     for (const auto& [title, speed] : speeds) {
         const double value = speed;
-        [sheet addAction:[UIAlertAction actionWithTitle:title
-                                                  style:UIAlertActionStyleDefault
-                                                handler:^(UIAlertAction*) {
-                                                    IOSFrontend::Emulation::GetInstance()
-                                                        .SetFrameLimit(value);
-                                                    [self closeMenu];
-                                                }]];
+        [sheet addAction:[UIAlertAction
+                             actionWithTitle:title
+                                       style:UIAlertActionStyleDefault
+                                     handler:^(UIAlertAction*) {
+                                       IOSFrontend::Emulation::GetInstance().SetFrameLimit(value);
+                                       [self closeMenu];
+                                     }]];
     }
     [self presentViewController:sheet animated:YES completion:nil];
 }

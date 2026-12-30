@@ -4,8 +4,8 @@
 
 #pragma once
 
-#import <UIKit/UIKit.h>
 #include <string>
+#import <UIKit/UIKit.h>
 #include "ios/emulation.h"
 
 /// Returns the text in the language of the device.

@@ -26,10 +26,7 @@ std::vector<Setting> MakeSettings() {
     return {
         {@"resolution",
          Localized(@"Résolution", @"Resolution"),
-         {{Localized(@"x1 (console)", @"x1 (console)"), 1},
-          {@"x2", 2},
-          {@"x3", 3},
-          {@"x4", 4}}},
+         {{Localized(@"x1 (console)", @"x1 (console)"), 1}, {@"x2", 2}, {@"x3", 3}, {@"x4", 4}}},
         {@"layout",
          Localized(@"Écrans en paysage", @"Landscape screens"),
          {{Localized(@"Grand et petit", @"Large and small"),
@@ -161,14 +158,14 @@ std::vector<Setting> MakeSettings() {
     NSString* key = setting.key;
     for (const auto& choice : setting.choices) {
         const NSInteger value = choice.value;
-        [sheet addAction:[UIAlertAction
-                             actionWithTitle:choice.label
-                                       style:UIAlertActionStyleDefault
-                                     handler:^(UIAlertAction*) {
-                                         [NSUserDefaults.standardUserDefaults setInteger:value
-                                                                                  forKey:key];
-                                         [self.tableView reloadData];
-                                     }]];
+        [sheet addAction:[UIAlertAction actionWithTitle:choice.label
+                                                  style:UIAlertActionStyleDefault
+                                                handler:^(UIAlertAction*) {
+                                                  [NSUserDefaults.standardUserDefaults
+                                                      setInteger:value
+                                                          forKey:key];
+                                                  [self.tableView reloadData];
+                                                }]];
     }
     [sheet addAction:[UIAlertAction actionWithTitle:Localized(@"Annuler", @"Cancel")
                                               style:UIAlertActionStyleCancel
