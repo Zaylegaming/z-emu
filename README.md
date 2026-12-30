@@ -15,6 +15,7 @@ Z Emu started on 30 December 2026 from Azahar commit `ab42e9699edc0702d3b78ade53
 - Titles of 4 GiB and more are supported.
 - The application, its files and its data directory are called Z Emu. Data from Azahar, Citra or Lime3DS can be
   imported on the first start.
+- The logo and icons are new.
 - The update check is off, since Azahar's releases are not updates for Z Emu.
 
 ## Building
@@ -49,5 +50,4 @@ Memory: 2GB of RAM. 4GB is recommended
 Z Emu is licensed under the GPLv3 or any later version, see [LICENSE.txt](LICENSE.txt). The emulator is
 Copyright Citra Emulator Project / Azahar Emulator Project, and the copyright notices in the source files are theirs.
 
-The logo is the Azahar Emu Logo (c) 2024 by angyartanddraw and PabloMK7, licensed under
-[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+The Z Emu logo replaces Azahar's.
