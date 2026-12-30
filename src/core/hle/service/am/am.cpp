@@ -155,7 +155,8 @@ void NCCHCryptoFile::Write(const u8* buffer, std::size_t length) {
         return;
     }
 
-    const int kBlockSize = 0x200; ///< Size of ExeFS blocks (in bytes)
+    // Size of ExeFS blocks (in bytes). 64 bits wide so that contents of 4 GiB or more don't wrap.
+    constexpr u64 kBlockSize = 0x200;
 
     if (header_size != sizeof(NCCH_Header)) {
         std::size_t to_copy = std::min(length, sizeof(NCCH_Header) - header_size);
@@ -291,8 +292,10 @@ void NCCHCryptoFile::Write(const u8* buffer, std::size_t length) {
                     };
                 };
                 auto offset_exheader = u32ToBEArray(0x200); // exheader offset
-                auto offset_exefs = u32ToBEArray(ncch_header.exefs_offset * kBlockSize);
-                auto offset_romfs = u32ToBEArray(ncch_header.romfs_offset * kBlockSize);
+                auto offset_exefs =
+                    u32ToBEArray(static_cast<u32>(ncch_header.exefs_offset * kBlockSize));
+                auto offset_romfs =
+                    u32ToBEArray(static_cast<u32>(ncch_header.romfs_offset * kBlockSize));
                 std::copy(offset_exheader.begin(), offset_exheader.end(),
                           exheader_ctr.begin() + 12);
                 std::copy(offset_exefs.begin(), offset_exefs.end(), exefs_ctr.begin() + 12);

@@ -8,6 +8,7 @@
 #include <cryptopp/aes.h>
 #include <cryptopp/modes.h>
 #include <cryptopp/sha.h>
+#include "common/alignment.h"
 #include "common/common_types.h"
 #include "common/file_derived.h"
 #include "common/logging/log.h"
@@ -23,8 +24,10 @@
 
 namespace FileSys {
 
-static const int kMaxSections = 8;   ///< Maximum number of sections (files) in an ExeFs
-static const int kBlockSize = 0x200; ///< Size of ExeFS blocks (in bytes)
+static const int kMaxSections = 8; ///< Maximum number of sections (files) in an ExeFs
+// Size of ExeFS blocks (in bytes). 64 bits wide so that sizes and offsets computed from media units
+// don't wrap around for contents of 4 GiB or more.
+static constexpr u64 kBlockSize = 0x200;
 
 u64 GetModId(u64 program_id) {
     constexpr u64 UPDATE_MASK = 0x0000000e'00000000;
@@ -246,8 +249,8 @@ Loader::ResultStatus NCCHContainer::LoadHeader() {
             ASSERT(FileUtil::MakeMagic('N', 'C', 'S', 'D') == ncsd_header.magic);
             ASSERT(partition < 8);
 
-            size_t ncch_offset = ncsd_header.partitions[partition].offset * kBlockSize;
-            size_t ncch_size = ncsd_header.partitions[partition].size * kBlockSize;
+            const u64 ncch_offset = ncsd_header.partitions[partition].offset * kBlockSize;
+            const u64 ncch_size = ncsd_header.partitions[partition].size * kBlockSize;
 
             file = std::make_unique<FileUtil::SubIOFile>(std::move(file), ncch_offset, ncch_size);
 
@@ -278,7 +281,7 @@ Loader::ResultStatus NCCHContainer::Load() {
     if (!file)
         return Loader::ResultStatus::Error;
 
-    int block_size = kBlockSize;
+    u64 block_size = kBlockSize;
 
     if (file->IsOpen()) {
 
@@ -370,8 +373,8 @@ Loader::ResultStatus NCCHContainer::Load() {
 
         // DLC can have an ExeFS and a RomFS but no extended header
         if (ncch_header.exefs_size) {
-            u32 exefs_offset = ncch_header.exefs_offset * block_size;
-            u32 exefs_size = ncch_header.exefs_size * block_size;
+            const u64 exefs_offset = ncch_header.exefs_offset * block_size;
+            const u64 exefs_size = ncch_header.exefs_size * block_size;
 
             LOG_DEBUG(Service_FS, "ExeFS offset:                0x{:08X}", exefs_offset);
             LOG_DEBUG(Service_FS, "ExeFS size:                  0x{:08X}", exefs_size);
@@ -437,7 +440,7 @@ Loader::ResultStatus NCCHContainer::LoadSectionExeFS(const char* name, std::vect
     if (result != Loader::ResultStatus::Success)
         return result;
 
-    int block_size = is_proto ? 1 : kBlockSize;
+    const u64 block_size = is_proto ? 1 : kBlockSize;
 
     // Proto has a different exefs format
     if (std::strcmp(name, ".code") == 0 && is_proto) {
@@ -624,13 +627,38 @@ Loader::ResultStatus NCCHContainer::LoadOverrideExeFSSection(const char* name,
     return Loader::ResultStatus::ErrorNotUsed;
 }
 
+// Returns the offset of the actual data (IVFC level 3) inside a RomFS region. The data comes after
+// the IVFC header and the master hash. That is 0x1000 for every RomFS up to about 7.8 GiB; the
+// master hash of bigger ones no longer fits in the first block.
+static u64 GetRomFSDataOffset(FileUtil::IOFileBase& file, u64 region_offset) {
+    constexpr u64 default_offset = 0x1000;
+    constexpr u64 ivfc_header_size = 0x60;
+
+    struct {
+        u32_le magic;
+        u32_le version;
+        u32_le master_hash_size;
+    } header{};
+    u32_le block_size_log2{};
+    if (file.ReadAtBytes(&header, sizeof(header), region_offset) != sizeof(header) ||
+        file.ReadAtBytes(&block_size_log2, sizeof(block_size_log2), region_offset + 0x4C) !=
+            sizeof(block_size_log2)) {
+        return default_offset;
+    }
+    if (header.magic != FileUtil::MakeMagic('I', 'V', 'F', 'C') || header.version != 0x10000 ||
+        block_size_log2 != 12) {
+        return default_offset;
+    }
+    return Common::AlignUp<u64>(ivfc_header_size + header.master_hash_size, default_offset);
+}
+
 Loader::ResultStatus NCCHContainer::ReadRomFS(std::shared_ptr<RomFSReader>& romfs_file,
                                               bool use_layered_fs) {
     Loader::ResultStatus result = Load();
     if (result != Loader::ResultStatus::Success)
         return result;
 
-    int block_size = is_proto ? 1 : kBlockSize;
+    const u64 block_size = is_proto ? 1 : kBlockSize;
 
     if (ReadOverrideRomFS(romfs_file) == Loader::ResultStatus::Success)
         return Loader::ResultStatus::Success;
@@ -643,14 +671,26 @@ Loader::ResultStatus NCCHContainer::ReadRomFS(std::shared_ptr<RomFSReader>& romf
     if (!file || !file->IsOpen())
         return Loader::ResultStatus::Error;
 
-    u32 romfs_offset = (ncch_header.romfs_offset * block_size) + 0x1000;
-    u32 romfs_size = (ncch_header.romfs_size * block_size) - 0x1000;
+    const u64 region_offset = ncch_header.romfs_offset * block_size;
+    const u64 region_size = ncch_header.romfs_size * block_size;
+    const u64 data_offset = GetRomFSDataOffset(*file, region_offset);
+    if (region_size < data_offset) {
+        LOG_ERROR(Service_FS, "RomFS region is too small (0x{:X} bytes)", region_size);
+        return Loader::ResultStatus::Error;
+    }
+
+    const u64 romfs_offset = region_offset + data_offset;
+    const u64 romfs_size = region_size - data_offset;
 
     LOG_DEBUG(Service_FS, "RomFS offset:           0x{:08X}", romfs_offset);
     LOG_DEBUG(Service_FS, "RomFS size:             0x{:08X}", romfs_size);
 
-    if (file->GetSize() < romfs_offset + romfs_size)
+    if (file->GetSize() < romfs_offset + romfs_size) {
+        LOG_ERROR(Service_FS,
+                  "File is truncated: RomFS ends at 0x{:X} but the file has 0x{:X} bytes",
+                  romfs_offset + romfs_size, file->GetSize());
         return Loader::ResultStatus::Error;
+    }
 
     // We reopen the file, to allow its position to be independent from file's
     std::unique_ptr<FileUtil::IOFileBase> romfs_file_inner;
