@@ -49,16 +49,7 @@ jobs:
           cache_packages: true
       - name: Build FFmpeg
         if: matrix.arch == 'arm64'
-        run: conan install
-               --output-folder=$HOME/conan
-               --generator=CMakeToolchain
-               --build=missing
-               -s os.version=13.4
-               -o "*:shared=True"
-               -o "*:with_libfdk_aac=False"
-               --requires=ffmpeg/7.1.5
-               -c "ffmpeg/*:tools.build:sharedlinkflags+=['-Wl,-flat_namespace']"
-               -c "ffmpeg/*:tools.build:exelinkflags+=['-Wl,-flat_namespace']"
+        run: ./.ci/macos-ffmpeg.sh
       - name: Build
         run: ./.ci/macos.sh
       - name: Pack
@@ -85,17 +76,7 @@ jobs:
           done
           ./.ci/macos-universal.sh
       - name: Check that the app starts
-        run: |
-          app=build/universal/bundle/Z-Emu.app
-          lipo -info "$app/Contents/MacOS/z-emu"
-          codesign --verify --deep --strict "$app"
-          "$app/Contents/MacOS/z-emu" & pid=$!
-          sleep 20
-          mkdir -p check
-          screencapture -x check/screen.png || true
-          cp -r "$HOME/Library/Application Support/Z Emu/log" check/ || true
-          kill -0 $pid
-          kill $pid
+        run: ./misc/macos-check.sh check
       - uses: actions/upload-artifact@v7
         if: always()
         with:

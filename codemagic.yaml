@@ -1,0 +1,85 @@
+# Builds for Apple devices on https://codemagic.io, when GitHub Actions is not available.
+# Start them by hand: the free plan has a limited number of minutes.
+workflows:
+  ios:
+    name: iOS
+    instance_type: mac_mini_m2
+    max_build_duration: 110
+    environment:
+      vars:
+        CCACHE_DIR: $CM_BUILD_DIR/.ccache
+        CCACHE_COMPILERCHECK: content
+        CCACHE_SLOPPINESS: time_macros
+      xcode: latest
+    cache:
+      cache_paths:
+        - $CM_BUILD_DIR/.ccache
+    scripts:
+      - name: Get the dependencies
+        script: |
+          git submodule update --init --recursive
+          brew install ccache ninja
+      - name: Build for devices
+        script: |
+          set -o pipefail
+          mkdir -p logs
+          ./.ci/ios.sh iphoneos 2>&1 | tee logs/iphoneos.log
+      - name: Build for the simulator
+        script: |
+          set -o pipefail
+          ./.ci/ios.sh iphonesimulator 2>&1 | tee logs/iphonesimulator.log
+      - name: Check in the simulator
+        ignore_failure: true
+        script: |
+          set -o pipefail
+          ./misc/ios-check/run.sh "build/iphonesimulator/pack/Payload/Z Emu.app" check 2>&1 \
+              | tee logs/check.log
+    artifacts:
+      - artifacts/*
+      - logs/*
+      - check/**
+
+  macos:
+    name: macOS
+    instance_type: mac_mini_m2
+    max_build_duration: 110
+    environment:
+      vars:
+        CCACHE_DIR: $CM_BUILD_DIR/.ccache
+        CCACHE_COMPILERCHECK: content
+        CCACHE_SLOPPINESS: time_macros
+      xcode: latest
+    cache:
+      cache_paths:
+        - $CM_BUILD_DIR/.ccache
+        - $HOME/.conan2/p
+    scripts:
+      - name: Get the dependencies
+        script: |
+          git submodule update --init --recursive
+          brew install ccache ninja spirv-tools conan
+          conan profile detect --exist-ok
+      - name: Build FFmpeg
+        script: |
+          set -o pipefail
+          mkdir -p logs
+          ./.ci/macos-ffmpeg.sh 2>&1 | tee logs/ffmpeg.log
+      - name: Build for Apple silicon
+        script: |
+          set -o pipefail
+          BUILD_ARCH=arm64 ./.ci/macos.sh 2>&1 | tee logs/arm64.log
+      - name: Build for Intel
+        script: |
+          set -o pipefail
+          BUILD_ARCH=x86_64 ./.ci/macos.sh 2>&1 | tee logs/x86_64.log
+      - name: Combine and check
+        script: |
+          set -o pipefail
+          ./.ci/macos-universal.sh 2>&1 | tee logs/universal.log
+          ./misc/macos-check.sh check 2>&1 | tee logs/check.log
+          mkdir -p artifacts
+          ditto -c -k --keepParent build/universal/bundle/Z-Emu.app artifacts/Z-Emu-macos.zip
+    artifacts:
+      - artifacts/*
+      - logs/*
+      - check/**

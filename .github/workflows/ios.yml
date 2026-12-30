@@ -39,53 +39,22 @@ jobs:
           restore-keys: ios-${{ matrix.sdk }}-
       - name: Install tools
         run: brew install ccache ninja
-      - name: Configure
-        run: cmake -B build -GNinja
-               -DCMAKE_BUILD_TYPE=Release
-               -DCMAKE_SYSTEM_NAME=iOS
-               -DCMAKE_OSX_SYSROOT=${{ matrix.sdk }}
-               -DCMAKE_OSX_ARCHITECTURES=arm64
-               -DCMAKE_C_COMPILER_LAUNCHER=ccache
-               -DCMAKE_CXX_COMPILER_LAUNCHER=ccache
-               -DENABLE_QT=OFF
-               -DENABLE_SDL2=OFF
-               -DENABLE_ROOM=OFF
-               -DENABLE_WEB_SERVICE=OFF
-               -DENABLE_SCRIPTING=OFF
-               -DENABLE_GDBSTUB=OFF
-               -DCITRA_WARNINGS_AS_ERRORS=OFF
       - name: Build
-        run: cmake --build build --target citra_ios
+        run: ./.ci/ios.sh ${{ matrix.sdk }}
       # Even after a failure, so that the next run only compiles the rest.
       - uses: actions/cache/save@v5
         if: always()
         with:
           path: ${{ env.CCACHE_DIR }}
           key: ios-${{ matrix.sdk }}-${{ github.sha }}
-      - name: Pack
-        run: |
-          app=$(find build/bin -name "z-emu.app" -type d | head -1)
-          plutil -lint "$app/Info.plist"
-          ls -la "$app"
-          strip -x "$app/z-emu"
-          mkdir -p Payload
-          cp -R "$app" "Payload/Z Emu.app"
-          if [ "${{ matrix.sdk }}" = iphoneos ]; then
-            # The tools that install the app sign it again with the account of the user.
-            codesign --force --sign - --entitlements dist/apple/ios/entitlements.plist \
-              "Payload/Z Emu.app"
-          else
-            codesign --force --sign - "Payload/Z Emu.app"
-          fi
-          zip -qr "Z-Emu-${{ matrix.sdk }}.ipa" Payload
       - uses: actions/upload-artifact@v7
         with:
           name: Z-Emu-${{ matrix.sdk }}
-          path: Z-Emu-${{ matrix.sdk }}.ipa
+          path: artifacts/*
       - name: Check in the simulator
         if: matrix.sdk == 'iphonesimulator'
         timeout-minutes: 20
-        run: ./misc/ios-check/run.sh "Payload/Z Emu.app" check
+        run: ./misc/ios-check/run.sh "build/iphonesimulator/pack/Payload/Z Emu.app" check
       - uses: actions/upload-artifact@v7
         if: always() && matrix.sdk == 'iphonesimulator'
         with:
