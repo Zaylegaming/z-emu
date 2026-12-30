@@ -385,7 +385,8 @@ Core::System::ResultStatus Emulation::RunUntilStopped(const std::stop_token& sto
                 system.DSP().SetOutputPaused(true);
                 is_paused = true;
                 pause_cv.notify_all();
-                pause_cv.wait(lock, stop_token, [this] { return !pause_requested; });
+                Common::CondvarWait(pause_cv, lock, stop_token,
+                                    [this] { return !pause_requested; });
                 is_paused = false;
                 system.DSP().SetOutputPaused(false);
                 continue;
@@ -442,7 +443,7 @@ std::optional<Frontend::KeyboardData> Emulation::AskText(TextRequest request) {
 
     callbacks.on_text_requested(std::move(request));
     std::unique_lock lock{text_mutex};
-    text_cv.wait(lock, run_stop_token, [this] { return text_answer.has_value(); });
+    Common::CondvarWait(text_cv, lock, run_stop_token, [this] { return text_answer.has_value(); });
     return std::exchange(text_answer, std::nullopt);
 }
 

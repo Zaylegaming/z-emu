@@ -13,9 +13,9 @@
 #include <mutex>
 #include <optional>
 #include <string>
-#include <thread>
 #include <vector>
 #include "common/common_types.h"
+#include "common/polyfill_thread.h"
 #include "common/settings.h"
 #include "core/core.h"
 #include "core/frontend/applets/swkbd.h"
