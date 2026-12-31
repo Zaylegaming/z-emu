@@ -110,9 +110,9 @@ if ((ARCHITECTURE STREQUAL "x86_64" AND NOT APPLE) OR (ARCHITECTURE STREQUAL "ar
     # This changes the layout of classes, so the code that includes the headers needs it too.
     target_compile_definitions(melonds PUBLIC JIT_ENABLED)
     if (WIN32)
-        # For the functions to map memory that came with Windows 8.
+        # For the types of the functions to map memory that came with Windows 8. melonDS loads these
+        # functions by itself.
         target_compile_definitions(melonds PRIVATE _WIN32_WINNT=_WIN32_WINNT_WIN8)
-        target_link_libraries(melonds PRIVATE onecore)
     endif()
 endif()
 
