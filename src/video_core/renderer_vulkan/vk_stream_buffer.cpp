@@ -17,11 +17,22 @@
 #include "video_core/renderer_vulkan/vk_scheduler.h"
 #include "video_core/renderer_vulkan/vk_stream_buffer.h"
 
+#ifdef __APPLE__
+#include <TargetConditionals.h>
+#endif
+
 namespace Vulkan {
 
 namespace {
 
 using namespace Common::Literals;
+
+// Metal cannot make texel buffers from memory shared with the CPU in the iOS simulator.
+#if defined(__APPLE__) && TARGET_OS_SIMULATOR
+constexpr bool COPY_TEXEL_BUFFERS = true;
+#else
+constexpr bool COPY_TEXEL_BUFFERS = false;
+#endif
 
 std::string_view BufferTypeName(BufferType type) {
     switch (type) {
@@ -103,7 +114,15 @@ StreamBuffer::StreamBuffer(const Instance& instance_, Scheduler& scheduler_,
                            vk::BufferUsageFlags usage_, u64 size, BufferType type_)
     : instance{instance_}, scheduler{scheduler_}, device{instance.GetDevice()},
       stream_buffer_size{size}, usage{usage_}, type{type_} {
+    const bool needs_copy =
+        COPY_TEXEL_BUFFERS && (usage & vk::BufferUsageFlagBits::eUniformTexelBuffer);
+    if (needs_copy) {
+        usage |= vk::BufferUsageFlagBits::eTransferSrc;
+    }
     CreateBuffers(size);
+    if (needs_copy) {
+        CreateDeviceBuffer();
+    }
     ReserveWatches(current_watches, WATCHES_INITIAL_RESERVE);
     ReserveWatches(previous_watches, WATCHES_INITIAL_RESERVE);
 }
@@ -112,6 +131,10 @@ StreamBuffer::~StreamBuffer() {
     device.unmapMemory(memory);
     device.destroyBuffer(buffer);
     device.freeMemory(memory);
+    if (device_buffer) {
+        device.destroyBuffer(device_buffer);
+        device.freeMemory(device_memory);
+    }
 }
 
 std::tuple<u8*, u32, bool> StreamBuffer::Map(u32 size, u64 alignment) {
@@ -164,6 +187,30 @@ void StreamBuffer::Commit(u32 size) {
         device.invalidateMappedMemoryRanges(range);
     } else if (!is_coherent) {
         device.flushMappedMemoryRanges(range);
+    }
+
+    if (device_buffer && size > 0) {
+        scheduler.Record([src = buffer, dst = device_buffer, offset = vk::DeviceSize{offset},
+                          size = vk::DeviceSize{size}](vk::CommandBuffer cmdbuf) {
+            const vk::BufferCopy copy = {
+                .srcOffset = offset,
+                .dstOffset = offset,
+                .size = size,
+            };
+            const vk::BufferMemoryBarrier barrier = {
+                .srcAccessMask = vk::AccessFlagBits::eTransferWrite,
+                .dstAccessMask = vk::AccessFlagBits::eShaderRead,
+                .srcQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .dstQueueFamilyIndex = VK_QUEUE_FAMILY_IGNORED,
+                .buffer = dst,
+                .offset = offset,
+                .size = size,
+            };
+            cmdbuf.copyBuffer(src, dst, copy);
+            cmdbuf.pipelineBarrier(vk::PipelineStageFlagBits::eTransfer,
+                                   vk::PipelineStageFlagBits::eFragmentShader,
+                                   vk::DependencyFlagBits::eByRegion, {}, barrier, {});
+        });
     }
 
     offset += size;
@@ -273,6 +320,37 @@ void StreamBuffer::CreateBuffers(u64 preferred_size) {
     UNREACHABLE_MSG("Failed to allocate {} buffer of preferred size {} KiB (flags {})",
                     BufferTypeName(type), preferred_size / 1024,
                     vk::to_string(mem_type.propertyFlags));
+}
+
+void StreamBuffer::CreateDeviceBuffer() {
+    device_buffer = device.createBuffer({
+        .size = stream_buffer_size,
+        .usage = (usage & ~vk::BufferUsageFlags{vk::BufferUsageFlagBits::eTransferSrc}) |
+                 vk::BufferUsageFlagBits::eTransferDst,
+    });
+    const auto requirements = device.getBufferMemoryRequirements(device_buffer);
+    const auto properties = instance.GetPhysicalDevice().getMemoryProperties();
+
+    // The first choice is memory that the CPU cannot access.
+    std::optional<u32> memory_type;
+    for (u32 i = 0; i < properties.memoryTypeCount; i++) {
+        const auto flags = properties.memoryTypes[i].propertyFlags;
+        if ((requirements.memoryTypeBits & (1U << i)) &&
+            (flags & vk::MemoryPropertyFlagBits::eDeviceLocal) &&
+            (!memory_type || !(flags & vk::MemoryPropertyFlagBits::eHostVisible))) {
+            memory_type = i;
+            if (!(flags & vk::MemoryPropertyFlagBits::eHostVisible)) {
+                break;
+            }
+        }
+    }
+    ASSERT_MSG(memory_type, "No device memory for the stream buffer");
+
+    device_memory = device.allocateMemory({
+        .allocationSize = requirements.size,
+        .memoryTypeIndex = *memory_type,
+    });
+    device.bindBufferMemory(device_buffer, device_memory, 0);
 }
 
 void StreamBuffer::ReserveWatches(std::vector<Watch>& watches, std::size_t grow_size) {

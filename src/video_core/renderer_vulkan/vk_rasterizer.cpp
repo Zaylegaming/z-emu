@@ -1000,6 +1000,9 @@ void RasterizerVulkan::SyncAndUploadLUTsLF() {
         pica.fog.lut_dirty = false;
     }
 
+    if (texture_lf_buffer.RecordsCopies()) {
+        renderpass_cache.EndRendering();
+    }
     texture_lf_buffer.Commit(static_cast<u32>(bytes_used));
 }
 
@@ -1074,6 +1077,9 @@ void RasterizerVulkan::SyncAndUploadLUTs() {
 
     pica.proctex.table_dirty = 0;
 
+    if (texture_buffer.RecordsCopies()) {
+        renderpass_cache.EndRendering();
+    }
     texture_buffer.Commit(static_cast<u32>(bytes_used));
 }
 

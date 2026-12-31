@@ -2,7 +2,7 @@
 # Start them by hand: the free plan has a limited number of minutes. A build that ends without an
 # app has failed: the steps go on after an error, so that logs.zip tells as much as possible.
 workflows:
-  ios:
+  ios: &ios
     name: iOS
     instance_type: mac_mini_m2
     max_build_duration: 110
@@ -16,7 +16,8 @@ workflows:
       cache_paths:
         - $CM_BUILD_DIR/.ccache
     scripts:
-      - name: Get the dependencies
+      - &dependencies
+        name: Get the dependencies
         script: |
           git submodule update --init --recursive
           brew install ccache ninja xcodegen
@@ -26,22 +27,32 @@ workflows:
           set -o pipefail
           mkdir -p logs
           ./.ci/ios.sh iphoneos 2>&1 | tee logs/iphoneos.log
-      - name: Build for the simulator
+      - &simulator
+        name: Build for the simulator
         ignore_failure: true
         script: |
           set -o pipefail
+          mkdir -p logs
           ./.ci/ios.sh iphonesimulator 2>&1 | tee logs/iphonesimulator.log
-      - name: Check in the simulator
+      - &check
+        name: Check in the simulator
         ignore_failure: true
         script: |
           set -o pipefail
           ./misc/ios-check/run.sh "build/iphonesimulator/pack/Payload/Z Emu.app" check 2>&1 \
               | tee logs/check.log
-      - name: Pack the logs
+      - &logs
+        name: Pack the logs
         script: zip -qr logs.zip logs check
     artifacts:
       - artifacts/*
       - logs.zip
+
+  # Shorter, for changes that only matter in the simulator.
+  ios-check:
+    <<: *ios
+    name: iOS simulator
+    scripts: [*dependencies, *simulator, *check, *logs]
 
   macos:
     name: macOS

@@ -40,8 +40,14 @@ public:
     /// Ensures that "size" bytes of memory are available to the GPU, potentially recording a copy.
     void Commit(u32 size);
 
+    /// The buffer to use in GPU commands.
     vk::Buffer Handle() const noexcept {
-        return buffer;
+        return device_buffer ? device_buffer : buffer;
+    }
+
+    /// Whether Commit records a copy. It must then be called outside of a render pass.
+    bool RecordsCopies() const noexcept {
+        return static_cast<bool>(device_buffer);
     }
 
 private:
@@ -52,6 +58,9 @@ private:
 
     /// Creates Vulkan buffer handles committing the required the required memory.
     void CreateBuffers(u64 prefered_size);
+
+    /// Creates the copy of the buffer in memory that only the GPU can access.
+    void CreateDeviceBuffer();
 
     /// Increases the amount of watches available.
     void ReserveWatches(std::vector<Watch>& watches, std::size_t grow_size);
@@ -65,6 +74,8 @@ private:
     vk::Device device;
     vk::Buffer buffer;        ///< Mapped buffer.
     vk::DeviceMemory memory;  ///< Memory allocation.
+    vk::Buffer device_buffer; ///< Copy for the GPU, only where the mapped buffer cannot be used.
+    vk::DeviceMemory device_memory;
     u8* mapped{};             ///< Pointer to the mapped memory
     u64 stream_buffer_size{}; ///< Stream buffer size.
     vk::BufferUsageFlags usage{};

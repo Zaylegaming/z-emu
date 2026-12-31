@@ -41,6 +41,8 @@ picture empty
 data=$(xcrun simctl get_app_container "$device" $id data)
 collect() {
     cp -R "$data/Documents/Données/log" "$out/log" || true
+    limit 120 xcrun simctl spawn "$device" log show --last 20m --style compact \
+        --predicate 'process == "z-emu"' > "$out/system.log" || true
     sleep 10 # Crash reports take a moment.
     cp ~/Library/Logs/DiagnosticReports/z-emu* "$out/" || true
 }
