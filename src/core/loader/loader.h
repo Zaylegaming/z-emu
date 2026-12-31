@@ -16,6 +16,10 @@
 #include "core/file_sys/romfs_reader.h"
 #include "core/hle/kernel/kernel.h"
 
+namespace Core {
+class HandheldSession;
+}
+
 namespace Kernel {
 struct AddressMapping;
 class Process;
@@ -33,6 +37,8 @@ enum class FileType {
     ELF,
     THREEDSX, // 3DSX
     ARTIC,
+    GBA,
+    NDS,
 };
 
 /// Return type for functions in Loader namespace
@@ -321,6 +327,14 @@ public:
     }
 
     virtual void LoadBundle() {}
+
+#ifdef ENABLE_HANDHELD
+    /**
+     * Returns what runs the application instead of the processors of the 3DS, after a successful
+     * load. This is null for all applications of the 3DS.
+     */
+    virtual std::unique_ptr<Core::HandheldSession> TakeHandheldSession();
+#endif
 
 protected:
     Core::System& system;

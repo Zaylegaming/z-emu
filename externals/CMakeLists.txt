@@ -201,6 +201,12 @@ else()
     add_subdirectory(teakra EXCLUDE_FROM_ALL)
 endif()
 
+# mGBA and melonDS
+if (ENABLE_HANDHELD)
+    add_subdirectory(mgba EXCLUDE_FROM_ALL)
+    add_subdirectory(melonds EXCLUDE_FROM_ALL)
+endif()
+
 # SDL2
 if (ENABLE_SDL2 AND NOT USE_SYSTEM_SDL2)
     add_subdirectory(sdl2 EXCLUDE_FROM_ALL)

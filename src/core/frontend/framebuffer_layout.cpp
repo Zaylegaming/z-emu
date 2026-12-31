@@ -2,7 +2,9 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <atomic>
 #include <cmath>
+#include <utility>
 
 #include "common/assert.h"
 #include "common/settings.h"
@@ -180,6 +182,32 @@ FramebufferLayout SingleFrameLayout(u32 width, u32 height, bool swapped, bool up
     } else {
         return res;
     }
+}
+
+static std::atomic<bool> is_gba_screen = false;
+
+void SetGbaScreen(bool enabled) {
+    is_gba_screen = enabled;
+}
+
+bool IsGbaScreen() {
+    return is_gba_screen;
+}
+
+FramebufferLayout GbaFrameLayout(u32 width, u32 height, bool upright, bool at_top) {
+    ASSERT(width > 0);
+    ASSERT(height > 0);
+    if (upright) {
+        std::swap(width, height);
+    }
+    FramebufferLayout res{width, height, true, false, {}, {}, !upright};
+
+    const Common::Rectangle<u32> window{0, 0, width, height};
+    const auto screen = MaxRectangle(window, {0, 0, GbaScreenWidth, GbaScreenHeight},
+                                     Settings::values.use_integer_scaling.GetValue());
+    res.top_screen = screen.TranslateX((width - screen.GetWidth()) / 2)
+                         .TranslateY(at_top ? 0 : (height - screen.GetHeight()) / 2);
+    return upright ? reverseLayout(res) : res;
 }
 
 FramebufferLayout LargeFrameLayout(u32 width, u32 height, bool swapped, bool upright,
@@ -424,6 +452,14 @@ FramebufferLayout CustomFrameLayout(u32 width, u32 height, bool is_swapped, bool
 
 FramebufferLayout FrameLayoutFromResolutionScale(u32 res_scale, bool is_secondary,
                                                  bool is_portrait) {
+    if (IsGbaScreen()) {
+        // The height of the picture is the one that the top screen would have.
+        const u32 height = Core::kScreenTopHeight * res_scale;
+        const u32 width = height * GbaScreenWidth / GbaScreenHeight;
+        const bool upright = Settings::values.upright_screen.GetValue();
+        return GbaFrameLayout(upright ? height : width, upright ? width : height, upright, false);
+    }
+
     u32 width, height, gap;
     gap = (int)(Settings::values.screen_gap.GetValue()) * res_scale;
 

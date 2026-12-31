@@ -283,6 +283,11 @@ public:
 
     std::chrono::microseconds GetGlobalTimeUs() const;
 
+    /**
+     * Lets time pass on all cores without running them, and runs the events that are due.
+     */
+    void Skip(s64 ticks);
+
     std::shared_ptr<Timer> GetTimer(std::size_t cpu_id);
 
     // Used after deserializing to unprotect the event queue.

@@ -342,6 +342,9 @@ public:
 
     const PadState& GetState() const;
 
+    /// Returns the current state of the touch screen.
+    TouchDataEntry GetTouchState() const;
+
     /// Input set from outside the configured input devices by the RPC server.
     struct InputOverride {
         u32 buttons = 0;

@@ -359,6 +359,28 @@ void GPU::SetBufferSwap(u32 screen_id, const Service::GSP::FrameBufferInfo& info
     }
 }
 
+void GPU::PresentExternalFrame(const ExternalFramebuffer& top, const ExternalFramebuffer& bottom) {
+    impl->timing.UnscheduleEvent(impl->vblank_event, 0);
+
+    const auto set_framebuffer = [this](u32 screen_id, const ExternalFramebuffer& source) {
+        auto& framebuffer = impl->pica.regs.framebuffer_config[screen_id];
+        framebuffer.width.Assign(source.screen_height);
+        framebuffer.height.Assign(source.screen_width);
+        framebuffer.stride = source.screen_height * sizeof(u32);
+        framebuffer.color_format.Assign(Pica::PixelFormat::RGBA8);
+        framebuffer.active_fb = 0;
+        framebuffer.address_left1 = source.address;
+        framebuffer.address_right1 = source.address;
+        InvalidateRegion(source.address, framebuffer.stride * source.screen_width);
+    };
+    set_framebuffer(0, top);
+    set_framebuffer(1, bottom);
+    SetColorFill({});
+
+    impl->system.perf_stats->EndGameFrame();
+    impl->renderer->SwapBuffers();
+}
+
 void GPU::SetColorFill(const Pica::ColorFill& fill) {
     impl->pica.regs_lcd.color_fill_top = fill;
     impl->pica.regs_lcd.color_fill_bottom = fill;

@@ -44,6 +44,12 @@ namespace Core::RPC {
 class Server;
 }
 
+#ifdef ENABLE_HANDHELD
+namespace Core {
+class HandheldSession;
+}
+#endif
+
 namespace Service {
 namespace SM {
 class ServiceManager;
@@ -491,6 +497,8 @@ public:
 
 private:
     /// Deserializes a ZSTD-compressed save state using streaming decompression.
+    std::vector<u8> SaveStateData() const;
+
     void LoadStateData(std::span<const u8> compressed);
 
     /**
@@ -516,6 +524,11 @@ private:
 
     // Temporary app loader passed from frontend
     std::unique_ptr<Loader::AppLoader> early_app_loader;
+
+#ifdef ENABLE_HANDHELD
+    /// Runs the application instead of the CPU cores, when it is not one of the 3DS
+    std::unique_ptr<HandheldSession> handheld_session;
+#endif
 
     /// Path for current inserted cartridge
     std::string inserted_cartridge;

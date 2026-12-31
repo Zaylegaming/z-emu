@@ -31,11 +31,16 @@
 #include "core/core_timing.h"
 #include "core/dumping/backend.h"
 #include "core/file_sys/ncch_container.h"
+#include "core/frontend/emu_window.h"
+#include "core/frontend/framebuffer_layout.h"
 #include "core/frontend/image_interface.h"
 #ifdef ENABLE_GDBSTUB
 #include "core/gdbstub/gdbstub.h"
 #endif
 #include "core/global.h"
+#ifdef ENABLE_HANDHELD
+#include "core/handheld/session.h"
+#endif
 #include "core/hle/kernel/ipc_debugger/recorder.h"
 #include "core/hle/kernel/kernel.h"
 #include "core/hle/kernel/process.h"
@@ -104,6 +109,12 @@ System::System() : movie{*this}, cheat_engine{*this} {
 }
 
 System::~System() = default;
+
+/// Whether an application is a game of a console from before the 3DS.
+static bool IsHandheldGame(Loader::AppLoader& app_loader) {
+    const Loader::FileType type = app_loader.GetFileType();
+    return type == Loader::FileType::GBA || type == Loader::FileType::NDS;
+}
 
 /**
  * Executes the thread currently scheduled on the given core. Runs a full slice when tight_loop is
@@ -245,6 +256,12 @@ System::ResultStatus System::RunLoop(bool tight_loop) {
         status_details = "Cannot perform save state operation due to pending async operations";
         return ResultStatus::ErrorSavestate;
     }
+
+#ifdef ENABLE_HANDHELD
+    if (handheld_session) {
+        return handheld_session->RunFrame() ? status : ResultStatus::ShutdownRequested;
+    }
+#endif
 
     // All cores should have executed the same amount of ticks. If this is not the case an event was
     // scheduled with a cycles_into_future smaller then the current downcount.
@@ -511,7 +528,9 @@ System::ResultStatus System::Load(Frontend::EmuWindow& emu_window, const std::st
         kernel->RestoreIPCRecorder(std::move(restore_ipc_recorder));
     }
 
-    LoadAMTitles();
+    if (!IsHandheldGame(*app_loader)) {
+        LoadAMTitles();
+    }
 
     std::shared_ptr<Kernel::Process> process;
     const Loader::ResultStatus load_result{app_loader->Load(process)};
@@ -536,6 +555,18 @@ System::ResultStatus System::Load(Frontend::EmuWindow& emu_window, const std::st
             return ResultStatus::ErrorLoader;
         }
     }
+#ifdef ENABLE_HANDHELD
+    handheld_session = app_loader->TakeHandheldSession();
+    const bool is_gba =
+        handheld_session && handheld_session->GetConsole() == Handheld::Console::GBA;
+    if (Layout::IsGbaScreen() != is_gba) {
+        Layout::SetGbaScreen(is_gba);
+        emu_window.RefreshCurrentFramebufferLayout();
+        if (secondary_window) {
+            secondary_window->RefreshCurrentFramebufferLayout();
+        }
+    }
+#endif
     kernel->SetCurrentProcess(process);
     title_id = 0;
     if (app_loader->ReadProgramId(title_id) != Loader::ResultStatus::Success) {
@@ -689,7 +720,8 @@ System::ResultStatus System::Init(Frontend::EmuWindow& emu_window,
     u64 loading_title_id = 0;
     app_loader->ReadProgramId(loading_title_id);
     HW::AES::InitKeys();
-    Service::Init(*this, loading_title_id, lle_modules, !app_loader->DoingInitialSetup());
+    const bool allow_lle = !app_loader->DoingInitialSetup() && !IsHandheldGame(*app_loader);
+    Service::Init(*this, loading_title_id, lle_modules, allow_lle);
 #ifdef ENABLE_GDBSTUB
     GDBStub::DeferStart();
 #endif
@@ -826,6 +858,9 @@ void System::Shutdown(bool is_deserializing) {
     // Shutdown emulation session
     is_powered_on = false;
 
+#ifdef ENABLE_HANDHELD
+    handheld_session.reset();
+#endif
     gpu.reset();
     if (!is_deserializing) {
         lle_modules.clear();
@@ -942,6 +977,12 @@ void System::ApplySettings() {
         }
 
         Service::MIC::ReloadMic(*this);
+
+#ifdef ENABLE_HANDHELD
+        if (handheld_session) {
+            handheld_session->ReloadInputDevices();
+        }
+#endif
     }
 
     auto plg_ldr = Service::PLGLDR::GetService(*this);

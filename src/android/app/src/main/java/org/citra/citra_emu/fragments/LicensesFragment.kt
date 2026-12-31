@@ -96,6 +96,20 @@ class LicensesFragment : Fragment() {
                 licenseId = R.string.license_boost_text
             ),
             License(
+                R.string.license_melonds,
+                R.string.license_melonds_description,
+                R.string.license_melonds_link,
+                R.string.license_melonds_copyright,
+                R.string.license_melonds_text
+            ),
+            License(
+                R.string.license_mgba,
+                R.string.license_mgba_description,
+                R.string.license_mgba_link,
+                R.string.license_mgba_copyright,
+                R.string.license_mgba_text
+            ),
+            License(
                 R.string.license_nihstro,
                 R.string.license_nihstro_description,
                 R.string.license_nihstro_link,

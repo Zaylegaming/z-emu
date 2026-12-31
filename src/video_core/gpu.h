@@ -69,6 +69,18 @@ public:
     /// Updates GPU display framebuffer configuration using the specified parameters.
     void SetBufferSwap(u32 screen_id, const Service::GSP::FrameBufferInfo& info);
 
+    /// A picture in physical memory, with 32 bits per pixel. As in all framebuffers of the 3DS, its
+    /// rows are the columns of the screen, from left to right, and they start at the bottom.
+    struct ExternalFramebuffer {
+        PAddr address;
+        u32 screen_width;
+        u32 screen_height;
+    };
+
+    /// Shows a frame that the PICA did not draw. From the first call on, the screens only change
+    /// with these calls, and no longer at a fixed rate.
+    void PresentExternalFrame(const ExternalFramebuffer& top, const ExternalFramebuffer& bottom);
+
     /// Sets the LCD color fill configuration for the top and bottom screens.
     void SetColorFill(const Pica::ColorFill& fill);
 

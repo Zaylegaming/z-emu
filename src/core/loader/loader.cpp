@@ -11,11 +11,17 @@
 #include "common/tar_file.h"
 #include "common/zstd_compression.h"
 #include "core/core.h"
+#ifdef ENABLE_HANDHELD
+#include "core/handheld/session.h"
+#endif
 #include "core/hle/kernel/process.h"
 #include "core/hle/service/am/am.h"
 #include "core/loader/3dsx.h"
 #include "core/loader/artic.h"
 #include "core/loader/elf.h"
+#ifdef ENABLE_HANDHELD
+#include "core/loader/handheld.h"
+#endif
 #include "core/loader/ncch.h"
 
 namespace Loader {
@@ -31,6 +37,9 @@ FileType IdentifyFile(FileUtil::IOFile& file) {
     CHECK_TYPE(THREEDSX)
     CHECK_TYPE(ELF)
     CHECK_TYPE(NCCH)
+#ifdef ENABLE_HANDHELD
+    CHECK_TYPE(Handheld)
+#endif
 
 #undef CHECK_TYPE
 
@@ -65,6 +74,12 @@ FileType GuessFromExtension(const std::string& extension_) {
     if (extension == ".cia" || extension == ".bcia" || extension == ".zcia")
         return FileType::CIA;
 
+    if (extension == ".gba")
+        return FileType::GBA;
+
+    if (extension == ".nds")
+        return FileType::NDS;
+
     return FileType::Unknown;
 }
 
@@ -82,6 +97,10 @@ const char* GetFileTypeString(FileType type, bool is_compressed, bool is_bundle)
         return is_compressed ? "3DSX (Z)" : "3DSX";
     case FileType::ARTIC:
         return "ARTIC";
+    case FileType::GBA:
+        return "GBA";
+    case FileType::NDS:
+        return "NDS";
     case FileType::Error:
     case FileType::Unknown:
         break;
@@ -144,10 +163,22 @@ static std::unique_ptr<AppLoader> GetFileLoader(Core::System& system, FileUtil::
         return std::make_unique<Apploader_Artic>(system, server_addr, port, mode);
     }
 
+#ifdef ENABLE_HANDHELD
+    case FileType::GBA:
+    case FileType::NDS:
+        return std::make_unique<AppLoader_Handheld>(system, std::move(file), type, filepath);
+#endif
+
     default:
         return nullptr;
     }
 }
+
+#ifdef ENABLE_HANDHELD
+std::unique_ptr<Core::HandheldSession> AppLoader::TakeHandheldSession() {
+    return nullptr;
+}
+#endif
 
 std::unique_ptr<AppLoader> GetLoader(const std::string& filename) {
     if (filename.starts_with("articbase://") || filename.starts_with("articinio://") ||

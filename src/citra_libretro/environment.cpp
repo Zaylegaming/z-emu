@@ -286,7 +286,7 @@ void retro_get_system_info(struct retro_system_info* info) {
     info->library_name = "Z Emu";
     info->library_version = Common::g_build_fullname;
     info->need_fullpath = true;
-    info->valid_extensions = "3ds|3dsx|app|axf|bcci|bcxi|cci|cxi|elf|z3dsx|zcci|zcxi";
+    info->valid_extensions = "3ds|3dsx|app|axf|bcci|bcxi|cci|cxi|elf|gba|nds|z3dsx|zcci|zcxi";
 }
 
 void LibRetro::SubmitAudio(const int16_t* data, size_t frames) {

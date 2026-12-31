@@ -256,6 +256,16 @@ FOR ANY DAMAGES OR OTHER LIABILITY, WHETHER IN CONTRACT, TORT OR OTHERWISE,
 ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
     </string>
+    <string name="license_melonds" translatable="false">melonDS</string>
+    <string name="license_melonds_description" translatable="false">Nintendo DS emulator</string>
+    <string name="license_melonds_link" translatable="false">https://github.com/melonDS-emu/melonDS</string>
+    <string name="license_melonds_copyright" translatable="false">Copyright © 2016-2025 melonDS team</string>
+    <string name="license_melonds_text" translatable="false">melonDS is free software: you can redistribute it and/or modify it under the terms of the GNU General Public License as published by the Free Software Foundation, either version 3 of the License, or (at your option) any later version.\n\nmelonDS is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE. See the GNU General Public License for more details.\n\nhttps://www.gnu.org/licenses/gpl-3.0.html</string>
+    <string name="license_mgba" translatable="false">mGBA</string>
+    <string name="license_mgba_description" translatable="false">Game Boy Advance emulator</string>
+    <string name="license_mgba_link" translatable="false">https://github.com/mgba-emu/mgba</string>
+    <string name="license_mgba_copyright" translatable="false">Copyright © 2013-2024 Jeffrey Pfau</string>
+    <string name="license_mgba_text" translatable="false">This Source Code Form is subject to the terms of the Mozilla Public License, v. 2.0. If a copy of the MPL was not distributed with this file, You can obtain one at https://mozilla.org/MPL/2.0/.</string>
     <string name="license_nihstro" translatable="false">nihstro</string>
     <string name="license_nihstro_description" translatable="false">3DS shader assembler and disassembler</string>
     <string name="license_nihstro_link" translatable="false">https://github.com/neobrain/nihstro</string>

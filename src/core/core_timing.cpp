@@ -157,6 +157,21 @@ std::chrono::microseconds Timing::GetGlobalTimeUs() const {
     return std::chrono::microseconds{GetGlobalTicks() * 1000000 / BASE_CLOCK_RATE_ARM11};
 }
 
+void Timing::Skip(s64 ticks) {
+    while (ticks > 0) {
+        const s64 slice = std::min<s64>(ticks, MAX_SLICE_LENGTH);
+        ticks -= slice;
+        for (std::size_t core_id = 0; core_id < timers.size(); core_id++) {
+            // The events are scheduled again on the timer that they ran on.
+            SetCurrentTimer(core_id);
+            current_timer->downcount -= slice;
+            current_timer->Advance();
+            current_timer->SetNextSlice();
+        }
+        SetCurrentTimer(0);
+    }
+}
+
 std::shared_ptr<Timing::Timer> Timing::GetTimer(std::size_t cpu_id) {
     return timers[cpu_id];
 }

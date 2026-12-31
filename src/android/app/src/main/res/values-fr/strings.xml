@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 
-    <string name="app_disclaimer">Ce logiciel permet d\'exécuter des applications pour la console de jeu portable Nintendo 3DS. Aucun titre de jeu n\'est inclus.\n\nAvant de commencer l\'émulation, veuillez sélectionner un dossier pour y stocker les données utilisateur de Z Emu.\n\nC\'est quoi ? :\n<a href='https://github.com/azahar-emu/azahar/wiki/Android-User-Data-and-Storage'>Wiki - Données utilisateur et stockage Z Emu Android</a></string>
+    <string name="app_disclaimer">Ce logiciel permet d\'exécuter des applications pour les consoles de jeu portables Nintendo 3DS, Nintendo DS et Game Boy Advance. Aucun titre de jeu n\'est inclus.\n\nAvant de commencer l\'émulation, veuillez sélectionner un dossier pour y stocker les données utilisateur de Z Emu.\n\nC\'est quoi ? :\n<a href='https://github.com/azahar-emu/azahar/wiki/Android-User-Data-and-Storage'>Wiki - Données utilisateur et stockage Z Emu Android</a></string>
     <string name="app_notification_channel_description">Notifications de l\'émulateur 3DS Z Emu</string>
     <string name="app_notification_running">Z Emu est en cours d\'exécution</string>
-    <string name="app_game_install_description">Ensuite, vous devrez sélectionner un dossier d\'applications. Z Emu affichera toutes les ROMs 3DS à l\'intérieur du dossier sélectionné dans l\'application. Les ROMs CIA, les mises à jour et les DLCs devront être installés séparément en cliquant sur l\'icône du dossier et en sélectionnant Installer CIA.</string>
+    <string name="app_game_install_description">Ensuite, vous devrez sélectionner un dossier d\'applications. Z Emu affichera toutes les ROMs 3DS, GBA et DS à l\'intérieur du dossier sélectionné dans l\'application. Les ROMs CIA, les mises à jour et les DLCs devront être installés séparément en cliquant sur l\'icône du dossier et en sélectionnant Installer CIA.</string>
 
     <!-- Home Strings -->
     <string name="grid_menu_core_settings">Paramètres</string>
@@ -28,7 +28,7 @@
     <string name="select_games_folder">Sélectionner le dossier Applications</string>
     <string name="select_games_folder_description">Permet à Z Emu d\'alimenter la liste des applications</string>
     <string name="about">À propos</string>
-    <string name="citra_description">Un émulateur open source\nSous licence GPLv3 ou ultérieure\nBasé sur Azahar et Citra</string>
+    <string name="citra_description">Un émulateur 3DS, GBA et DS open source\nSous licence GPLv3 ou ultérieure\nBasé sur Azahar, Citra, mGBA et melonDS</string>
     <string name="about_description">Numéro de build, crédits et plus encore</string>
     <string name="games_dir_selected">Répertoire d\'application sélectionné</string>
     <string name="select_citra_user_folder_home_description">Modifie les fichiers utilisés par Z Emu pour charger les applications</string>
@@ -463,14 +463,14 @@
     <!-- ROM loading errors -->
     <string name="loader_error_generic_title">Erreur lors du chargement de l\'application</string>
     <string name="loader_error_invalid_format">Format d\'application invalide</string>
-    <string name="loader_error_invalid_format_description"><![CDATA[Le format de fichier d\'application n\'est pas supporté.<br>Assurez vous d\'utiliser un des formats compatibles : <ul><li>Images de cartouche : <b>.cci/.zcci/.bcci/.3ds</b></li><li>Archives installables : <b>.cia/.zcia/.bcia</b></li><li>Applications Homebrew : <b>.3dsx/.z3dsx</b></li><li>Conteneurs NCCH : <b>.cxi/.zcxi/.bcxi/.app</b></li><li>Fichiers ELF : <b>.elf/.axf</b></li></ul>]]></string>
+    <string name="loader_error_invalid_format_description"><![CDATA[Le format de fichier d\'application n\'est pas supporté.<br>Assurez vous d\'utiliser un des formats compatibles : <ul><li>Images de cartouche : <b>.cci/.zcci/.bcci/.3ds</b></li><li>Archives installables : <b>.cia/.zcia/.bcia</b></li><li>Applications Homebrew : <b>.3dsx/.z3dsx</b></li><li>Conteneurs NCCH : <b>.cxi/.zcxi/.bcxi/.app</b></li><li>Fichiers ELF : <b>.elf/.axf</b></li><li>Jeux Game Boy Advance : <b>.gba</b></li><li>Jeux Nintendo DS, sauf ceux qui ne marchent que sur la DSi : <b>.nds</b></li></ul>]]></string>
     <string name="loader_error_invalid_system_mode">Mode système invalide</string>
     <string name="loader_error_invalid_system_mode_description">Les applications exclusives à la New 3DS ne peuvent pas être chargées sans activer le mode New 3DS.</string>
     <string name="loader_error_applying_patches">Erreur lors de l\'application de patchs</string>
     <string name="loader_error_applying_patches_description">Une erreur générique s\'est produite lors de l\'application de correctifs à l\'application. Veuillez consulter les logs pour plus de détails.</string>
     <string name="loader_error_patch_wrong_application">Échec de l\'application d\'un correctif car il est conçu pour une autre application. Veuillez vous assurer que vous utilisez les correctifs pour la bonne application, région et version.</string>
     <string name="loader_error_encrypted">Votre ROM est chiffrée</string>
-    <string name="loader_error_encrypted_description"><![CDATA[Z Emu ne supporte pas les applications encryptées. Lisez notre <a href=\"https://azahar-emu.org/blog/game-loading-changes/\">article</a> pour plus d\'informations.]]></string>
+    <string name="loader_error_encrypted_description"><![CDATA[Z Emu ne supporte pas les applications encryptées. Lisez notre <a href=\"https://azahar-emu.org/blog/game-loading-changes/\">article</a> pour plus d\'informations.<br><br>Un jeu Nintendo DS chiffré fonctionne si les fichiers <b>bios7.bin</b> et <b>bios9.bin</b> de votre propre console sont dans le dossier <b>sysdata</b> de Z Emu.]]></string>
     <string name="loader_error_file_not_found">Le fichier ROM n\'existe pas</string>
     <string name="no_game_present">Aucun jeu démarrable présent !</string>
     <string name="invalid_rom">ROM invalide</string>

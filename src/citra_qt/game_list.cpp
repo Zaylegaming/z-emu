@@ -1202,10 +1202,10 @@ void GameList::LoadInterfaceLayout() {
 }
 
 const QStringList GameList::supported_file_extensions = {
-    QStringLiteral("3ds"),   QStringLiteral("3dsx"), QStringLiteral("app"),
-    QStringLiteral("axf"),   QStringLiteral("bcci"), QStringLiteral("bcxi"),
-    QStringLiteral("cci"),   QStringLiteral("cxi"),  QStringLiteral("elf"),
-    QStringLiteral("z3dsx"), QStringLiteral("zcci"), QStringLiteral("zcxi")};
+    QStringLiteral("3ds"),  QStringLiteral("3dsx"), QStringLiteral("app"), QStringLiteral("axf"),
+    QStringLiteral("bcci"), QStringLiteral("bcxi"), QStringLiteral("cci"), QStringLiteral("cxi"),
+    QStringLiteral("elf"),  QStringLiteral("gba"),  QStringLiteral("nds"), QStringLiteral("z3dsx"),
+    QStringLiteral("zcci"), QStringLiteral("zcxi")};
 
 void GameList::RefreshGameDirectory() {
     // Do not scan directories when the system is powered on, it will be

@@ -15,6 +15,9 @@
 #include "common/swap.h"
 #include "common/zstd_compression.h"
 #include "core/core.h"
+#ifdef ENABLE_HANDHELD
+#include "core/handheld/session.h"
+#endif
 #include "core/loader/loader.h"
 #include "core/movie.h"
 #include "core/savestate.h"
@@ -147,13 +150,16 @@ SaveStateInfo GetSaveStateInfo(u64 program_id, u64 movie_id, u32 slot) {
     return info;
 }
 
-void System::SaveState(u32 slot) const {
-    if (app_loader) {
-        if (!app_loader->SupportsSaveStates()) {
-            throw std::runtime_error("Savestates are not supported by the current application "
-                                     "loader (Artic Base).");
+std::vector<u8> System::SaveStateData() const {
+#ifdef ENABLE_HANDHELD
+    if (handheld_session) {
+        const std::vector<u8> state = handheld_session->SaveState();
+        if (state.empty()) {
+            throw std::runtime_error("Could not save the state of the game");
         }
+        return Common::Compression::CompressDataZSTDDefault(state);
     }
+#endif
 
     std::ostringstream sstream{std::ios_base::binary};
     // Serialize
@@ -162,7 +168,18 @@ void System::SaveState(u32 slot) const {
 
     const std::string str{std::move(sstream).str()};
     const auto data = std::span<const u8>{reinterpret_cast<const u8*>(str.data()), str.size()};
-    auto buffer = Common::Compression::CompressDataZSTDDefault(data);
+    return Common::Compression::CompressDataZSTDDefault(data);
+}
+
+void System::SaveState(u32 slot) const {
+    if (app_loader) {
+        if (!app_loader->SupportsSaveStates()) {
+            throw std::runtime_error("Savestates are not supported by the current application "
+                                     "loader (Artic Base).");
+        }
+    }
+
+    const auto buffer = SaveStateData();
 
     const u64 movie_id = movie.GetCurrentMovieID();
     const auto path = GetSaveStatePath(title_id, movie_id, slot);
@@ -240,6 +257,15 @@ void System::LoadState(u32 slot) {
 }
 
 void System::LoadStateData(std::span<const u8> compressed) {
+#ifdef ENABLE_HANDHELD
+    if (handheld_session) {
+        if (!handheld_session->LoadState(Common::Compression::DecompressDataZSTD(compressed))) {
+            throw std::runtime_error("The savestate does not fit the game");
+        }
+        return;
+    }
+#endif
+
     // Stream-decompress directly into the archive to avoid holding the full state in RAM.
     Common::Compression::ZstdInputStreambuf buffer{compressed};
     std::istream stream{&buffer};
@@ -248,14 +274,7 @@ void System::LoadStateData(std::span<const u8> compressed) {
 }
 
 std::vector<u8> System::SaveStateBuffer() const {
-    std::ostringstream sstream{std::ios_base::binary};
-    // Serialize
-    oarchive oa{sstream};
-    oa&* this;
-
-    const std::string str{std::move(sstream).str()};
-    const auto data = std::span<const u8>{reinterpret_cast<const u8*>(str.data()), str.size()};
-    auto buffer = Common::Compression::CompressDataZSTDDefault(data);
+    const auto buffer = SaveStateData();
 
     CSTHeader header{};
     header.filetype = header_magic_bytes;
