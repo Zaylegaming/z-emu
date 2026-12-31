@@ -24,7 +24,9 @@ constexpr u64 ExtDataId = 0x00001234;
 class UserFolder {
 public:
     UserFolder()
-        : path{(std::filesystem::temp_directory_path() / "z-emu-game-save-test").string() + '/'},
+        // Z Emu writes paths with slashes on Windows too.
+        : path{(std::filesystem::temp_directory_path() / "z-emu-game-save-test").generic_string() +
+               '/'},
           usual_sdmc{FileUtil::GetUserPath(FileUtil::UserPath::SDMCDir)},
           usual_handheld_saves{FileUtil::GetUserPath(FileUtil::UserPath::HandheldSavesDir)} {
         std::filesystem::remove_all(path);
