@@ -485,6 +485,11 @@ if (ENABLE_VULKAN)
         set(ENABLE_HLSL OFF CACHE BOOL "")
         set(BUILD_EXTERNAL OFF CACHE BOOL "")
         add_subdirectory(glslang EXCLUDE_FROM_ALL)
+        if (PGO_SUPPORTED)
+            # Clang 19 miscompiles it with the profile: some functions of GLSL are then missing, and
+            # the Vulkan renderer cannot start.
+            target_compile_options(glslang PRIVATE -fno-profile-instr-use)
+        endif()
     endif()
 
     # sirit
