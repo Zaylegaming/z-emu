@@ -6,6 +6,7 @@
 #include <cmath>
 #import <AVFoundation/AVFoundation.h>
 #import <QuartzCore/CAMetalLayer.h>
+#import <QuartzCore/CATransaction.h>
 #include "ios/app.h"
 
 namespace {
@@ -47,13 +48,34 @@ NSString* GetStopText(ResultStatus status) {
 
 } // Anonymous namespace
 
+/// Shows the picture of the game. The Metal layer is not the own layer of the view, because the
+/// thread of the emulation changes it, which UIKit does not allow for layers of views.
 @interface MetalView : UIView
+@property(nonatomic, readonly) CAMetalLayer* metalLayer;
+- (void)setFrame:(CGRect)frame scale:(CGFloat)scale;
 @end
 
 @implementation MetalView
-+ (Class)layerClass {
-    return CAMetalLayer.class;
+
+- (instancetype)initWithFrame:(CGRect)frame {
+    self = [super initWithFrame:frame];
+    if (self) {
+        _metalLayer = [CAMetalLayer layer];
+        _metalLayer.backgroundColor = UIColor.blackColor.CGColor;
+        [self.layer addSublayer:_metalLayer];
+    }
+    return self;
 }
+
+- (void)setFrame:(CGRect)frame scale:(CGFloat)scale {
+    self.frame = frame;
+    [CATransaction begin];
+    [CATransaction setDisableActions:YES];
+    _metalLayer.frame = self.bounds;
+    _metalLayer.contentsScale = scale;
+    [CATransaction commit];
+}
+
 @end
 
 @interface GameViewController () <ControlsViewDelegate>
@@ -199,8 +221,7 @@ NSString* GetStopText(ResultStatus status) {
         return;
     }
     _scale = self.view.window.screen.nativeScale ?: UIScreen.mainScreen.nativeScale;
-    _screen.frame = frame;
-    _screen.layer.contentsScale = _scale;
+    [_screen setFrame:frame scale:_scale];
 
     const CGPoint center = CGPointMake(CGRectGetMidX(frame), CGRectGetMidY(frame));
     _spinner.center = CGPointMake(center.x, center.y - 40);
@@ -247,7 +268,7 @@ NSString* GetStopText(ResultStatus status) {
 
     Frontend::EmuWindow::WindowSystemInfo info;
     info.type = Frontend::WindowSystemType::MacOS;
-    info.render_surface = (__bridge void*)_screen.layer;
+    info.render_surface = (__bridge void*)_screen.metalLayer;
     info.render_surface_scale = static_cast<float>(_scale);
 
     // The callbacks run on the emulation thread.

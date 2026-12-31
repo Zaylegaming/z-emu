@@ -21,24 +21,25 @@ limit() {
     perl -e 'alarm shift; exec @ARGV or exit 127' "$@"
 }
 
-# Runs the app for a while. The first argument names the files in the output folder.
+# Runs the app for a while. The first argument names the files in the output folder, the second is
+# the processor. The app shows a warning when it is not started with "open".
 try() {
-    local name="$1"
-    shift
-    # The output goes to a file: a program that keeps a pipe open would block the caller.
-    "$@" > "$out/$name.txt" 2>&1 < /dev/null &
-    local pid=$!
+    local name="$1" arch="$2" pid
+    shift 2
+    limit 30 open -n --arch "$arch" --stdout "$out/$name.txt" --stderr "$out/$name-errors.txt" \
+        "$app" --args "$@"
     sleep 20
     limit 20 screencapture -x "$out/$name.png" < /dev/null || echo "No picture of $name"
-    if kill -0 $pid; then
+    pid=$(pgrep -n -x z-emu)
+    if [ -n "$pid" ]; then
         echo "$name: still running after 20 seconds"
+        # SDL turns the normal signal into an event, so the app would go on.
+        kill -9 "$pid"
+        sleep 1
     else
         echo "$name: STOPPED"
         status=1
     fi
-    # SDL turns the normal signal into an event, so the app would go on.
-    kill -9 $pid
-    wait $pid
     cp -R "$data/log" "$out/log-$name"
 }
 
@@ -46,12 +47,13 @@ lipo -info "$binary" || status=1
 limit 120 codesign --verify --deep --strict --verbose=2 "$app" || status=1
 otool -L "$binary"
 
-try menu "$binary"
-try game "$binary" "$here/ios-check/lenny.3dsx"
+game="$here/ios-check/lenny.3dsx"
+try menu arm64
+try game arm64 "$game"
 # There may be no right to take pictures of the screen, so the app records a video too.
-try video "$binary" --dump-video "$out/video.webm" "$here/ios-check/lenny.3dsx"
+try video arm64 --dump-video "$out/video.webm" "$game"
 if arch -x86_64 /usr/bin/true; then
-    try intel arch -x86_64 "$binary" "$here/ios-check/lenny.3dsx"
+    try intel x86_64 "$game"
 else
     echo "The Intel part cannot run here"
 fi

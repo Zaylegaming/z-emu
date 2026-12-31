@@ -14,7 +14,7 @@ final class CheckTests: XCTestCase {
 
     private func launch(_ arguments: [String]) {
         XCUIDevice.shared.orientation = .portrait
-        app.launchArguments = ["-AppleLanguages", "(fr)", "-sound", "NO"] + arguments
+        app.launchArguments = ["-AppleLanguages", "(fr)", "-sound", "NO", "-flushLog", "YES"] + arguments
         app.launch()
     }
 

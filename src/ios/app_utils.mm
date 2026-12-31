@@ -95,6 +95,7 @@ IOSFrontend::Options LoadOptions() {
         @"layout" : @(static_cast<int>(Settings::LayoutOption::LargeScreen)),
         @"linearFiltering" : @YES,
         @"asyncShaders" : @YES,
+        @"hwShaders" : @YES,
         @"sound" : @YES,
         @"volume" : @100,
     }];
@@ -108,6 +109,9 @@ IOSFrontend::Options LoadOptions() {
         static_cast<Settings::LayoutOption>([defaults integerForKey:@"layout"]);
     options.linear_filtering = [defaults boolForKey:@"linearFiltering"];
     options.async_shader_compilation = [defaults boolForKey:@"asyncShaders"];
+    // These two are not in the settings: they are for launch arguments.
+    options.use_hw_shaders = [defaults boolForKey:@"hwShaders"];
+    options.flush_log = [defaults boolForKey:@"flushLog"];
     options.enable_sound = [defaults boolForKey:@"sound"];
     options.volume =
         static_cast<float>(std::clamp<NSInteger>([defaults integerForKey:@"volume"], 0, 100)) /

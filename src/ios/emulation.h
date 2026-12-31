@@ -45,6 +45,10 @@ struct Options {
     bool linear_filtering{true};
     bool async_shader_compilation{true};
     bool use_jit{false};
+    /// Runs the vertex shaders of games on the GPU.
+    bool use_hw_shaders{true};
+    /// Writes each line of the log at once, for automatic checks.
+    bool flush_log{false};
     bool enable_sound{true};
     float volume{1.0f};
     /// Language of the emulated console, as a Service::CFG::SystemLanguage.

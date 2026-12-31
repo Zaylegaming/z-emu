@@ -262,6 +262,8 @@ void Emulation::ApplyOptions(const Options& options) {
     values.use_cpu_jit = options.use_jit;
     values.use_shader_jit = options.use_jit;
     values.use_fastinterp = true;
+    values.use_hw_shader = options.use_hw_shaders;
+    values.instant_debug_log = options.flush_log;
     values.cpu_clock_percentage = options.cpu_clock_percentage;
     values.is_new_3ds = options.is_new_3ds;
     values.resolution_factor = options.resolution_factor;

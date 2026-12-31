@@ -61,6 +61,23 @@ mkdir -p "$out/ui"
 xcrun xcresulttool export attachments --path "$project/result.xcresult" \
     --output-path "$out/ui" || true
 
+# The same program with other settings, to compare. This also keeps the messages of MoltenVK.
+compare() {
+    local name="$1" arguments="$2"
+    shift 2
+    env SIMCTL_CHILD_MVK_CONFIG_LOG_LEVEL=3 "$@" perl -e 'alarm shift; exec @ARGV or exit 127' 90 \
+        xcrun simctl launch --terminate-running-process --stdout="$out/$name-out.txt" \
+        --stderr="$out/$name.txt" "$device" $id -sound NO -flushLog YES -showSpeed YES \
+        $arguments -game lenny.3dsx || true
+    sleep 22
+    picture "$name" || true
+    cp "$data/Documents/Données/log/z_emu_log.txt" "$out/$name-log.txt" || true
+}
+compare plain ""
+compare no-argument-buffers "" SIMCTL_CHILD_MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS=0
+compare no-hw-shaders "-hwShaders NO"
+compare no-async "-asyncShaders NO"
+
 # Sound last: the system stops apps that play sound when there is no output.
 launch -game lenny.3dsx || true
 sleep 20

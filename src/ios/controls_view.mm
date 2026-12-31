@@ -2,6 +2,7 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #import <GameController/GameController.h>
@@ -481,7 +482,9 @@ CGRect MakeSquare(CGFloat center_x, CGFloat center_y, CGFloat size) {
     }
     _controllerStates = {};
     [self sendButtons];
-    self.buttonsHidden = connected != nil;
+    if (!connected) {
+        self.buttonsHidden = NO;
+    }
 
     __weak ControlsView* weak_self = self;
     connected.extendedGamepad.valueChangedHandler =
@@ -510,6 +513,10 @@ CGRect MakeSquare(CGFloat center_x, CGFloat center_y, CGFloat size) {
     states[NativeButton::Home] = gamepad.buttonHome.pressed;
     _controllerStates = states;
     [self sendButtons];
+    // Some connected controllers are never used, so wait for the first button.
+    if (std::find(states.begin(), states.end(), true) != states.end()) {
+        self.buttonsHidden = YES;
+    }
 
     auto& input = IOSFrontend::Emulation::GetInstance().GetInput();
     input.SetStick(NativeAnalog::CirclePad, gamepad.leftThumbstick.xAxis.value,
