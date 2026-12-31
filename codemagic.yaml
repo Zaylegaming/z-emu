@@ -54,7 +54,7 @@ workflows:
     name: iOS simulator
     scripts: [*dependencies, *simulator, *check, *logs]
 
-  macos:
+  macos: &macos
     name: macOS
     instance_type: mac_mini_m2
     max_build_duration: 110
@@ -97,7 +97,8 @@ workflows:
           ./.ci/macos-universal.sh 2>&1 | tee logs/universal.log
           mkdir -p artifacts
           ditto -c -k --keepParent build/universal/bundle/Z-Emu.app artifacts/Z-Emu-macos.zip
-      - name: Check the start
+      - &start
+        name: Check the start
         ignore_failure: true
         script: |
           set -o pipefail
@@ -107,3 +108,18 @@ workflows:
     artifacts:
       - artifacts/*
       - logs.zip
+
+  # Only checks an app that was built before. Needs its address in APP_URL.
+  macos-check:
+    <<: *macos
+    name: macOS start
+    cache:
+      cache_paths: []
+    scripts:
+      - name: Get the app
+        script: |
+          mkdir -p logs build/universal/bundle
+          curl -fsSL -o app.zip "$APP_URL"
+          ditto -x -k app.zip build/universal/bundle
+      - *start
+      - *logs

@@ -10,6 +10,12 @@ out="$(cd "$2" && pwd)"
 here="$(cd "$(dirname "$0")" && pwd)"
 status=0
 
+# The app is killed below, so it must write its log at once.
+data="$HOME/Library/Application Support/Z Emu"
+mkdir -p "$data/config"
+printf '[Debugging]\ninstant_debug_log\\default=false\ninstant_debug_log=true\n' \
+    > "$data/config/qt-config.ini"
+
 # Stops a command that takes more than the given number of seconds.
 limit() {
     perl -e 'alarm shift; exec @ARGV or exit 127' "$@"
@@ -33,7 +39,7 @@ try() {
     # SDL turns the normal signal into an event, so the app would go on.
     kill -9 $pid
     wait $pid
-    cp -R "$HOME/Library/Application Support/Z Emu/log" "$out/log-$name"
+    cp -R "$data/log" "$out/log-$name"
 }
 
 lipo -info "$binary" || status=1
@@ -42,8 +48,10 @@ otool -L "$binary"
 
 try menu "$binary"
 try game "$binary" "$here/ios-check/lenny.3dsx"
+# There may be no right to take pictures of the screen, so the app records a video too.
+try video "$binary" --dump-video "$out/video.webm" "$here/ios-check/lenny.3dsx"
 if arch -x86_64 /usr/bin/true; then
-    try intel arch -x86_64 "$binary"
+    try intel arch -x86_64 "$binary" "$here/ios-check/lenny.3dsx"
 else
     echo "The Intel part cannot run here"
 fi
