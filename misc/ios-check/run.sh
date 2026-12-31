@@ -44,7 +44,7 @@ collect() {
     limit 120 xcrun simctl spawn "$device" log show --last 20m --style compact \
         --predicate 'process == "z-emu"' > "$out/system.log" || true
     sleep 10 # Crash reports take a moment.
-    cp ~/Library/Logs/DiagnosticReports/z-emu* "$out/" || true
+    cp ~/Library/Logs/DiagnosticReports/{z-emu,SimMetalHost,MTL}* "$out/" || true
 }
 trap collect EXIT
 cp "$here"/*.3dsx "$data/Documents/Jeux/"
@@ -74,9 +74,9 @@ compare() {
     cp "$data/Documents/Données/log/z_emu_log.txt" "$out/$name-log.txt" || true
 }
 compare plain ""
-compare no-argument-buffers "" SIMCTL_CHILD_MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS=0
 compare no-hw-shaders "-hwShaders NO"
 compare no-async "-asyncShaders NO"
+compare no-hw-shaders-again "-hwShaders NO"
 
 # Sound last: the system stops apps that play sound when there is no output.
 launch -game lenny.3dsx || true

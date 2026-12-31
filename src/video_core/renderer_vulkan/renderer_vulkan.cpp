@@ -138,9 +138,7 @@ RendererVulkan::RendererVulkan(Core::System& system, Pica::PicaCore& pica_,
 
 RendererVulkan::~RendererVulkan() {
     vk::Device device = instance.GetDevice();
-    scheduler.Finish();
-    main_present_window.WaitPresent();
-    device.waitIdle();
+    WaitIdle();
 
     device.destroyShaderModule(present_vertex_shader);
     for (u32 i = 0; i < PRESENT_PIPELINES; i++) {
@@ -1481,6 +1479,15 @@ bool RendererVulkan::TryRenderScreenshotWithHostMemory() {
     device.destroyImageView(frame.image_view);
 
     return true;
+}
+
+void RendererVulkan::WaitIdle() {
+    scheduler.Finish();
+    main_present_window.WaitPresent();
+    if (secondary_present_window_ptr) {
+        secondary_present_window_ptr->WaitPresent();
+    }
+    instance.GetDevice().waitIdle();
 }
 
 void RendererVulkan::NotifySurfaceChanged(bool is_second_window) {

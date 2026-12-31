@@ -72,6 +72,9 @@ public:
     // if second == true then it is the second screen
     virtual void NotifySurfaceChanged(bool second) {}
 
+    /// Waits until the GPU has nothing left to do. iOS stops apps that use it in the background.
+    virtual void WaitIdle() {}
+
     /// Returns the resolution scale factor relative to the native 3DS screen resolution
     u32 GetResolutionScaleFactor();
 

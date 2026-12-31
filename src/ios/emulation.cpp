@@ -387,7 +387,10 @@ Core::System::ResultStatus Emulation::RunUntilStopped(const std::stop_token& sto
         {
             std::unique_lock lock{pause_mutex};
             if (pause_requested) {
+                lock.unlock();
                 system.DSP().SetOutputPaused(true);
+                system.GPU().Renderer().WaitIdle();
+                lock.lock();
                 is_paused = true;
                 pause_cv.notify_all();
                 Common::CondvarWait(pause_cv, lock, stop_token,
@@ -436,6 +439,7 @@ std::optional<Frontend::KeyboardData> Emulation::AskText(TextRequest request) {
         text_answer.reset();
     }
     // Nothing runs while waiting, so this counts as a pause.
+    Core::System::GetInstance().GPU().Renderer().WaitIdle();
     {
         std::scoped_lock lock{pause_mutex};
         is_paused = true;
