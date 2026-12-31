@@ -31,6 +31,7 @@ import java.lang.ref.WeakReference
 import java.util.Date
 import org.citra.citra_emu.activities.EmulationActivity
 import org.citra.citra_emu.model.Game
+import org.citra.citra_emu.model.SaveSource
 import org.citra.citra_emu.utils.BuildUtil
 import org.citra.citra_emu.utils.FileUtil
 import org.citra.citra_emu.utils.GraphicsUtil
@@ -132,6 +133,27 @@ object NativeLibrary {
     external fun getTitleId(filename: String): Long
 
     external fun getIsSystemTitle(path: String): Boolean
+
+    /**
+     * Returns the saves of the games with the same title or the same name, as long as the game has
+     * no save of its own. Can take a moment, because it may read the whole file.
+     */
+    external fun getSaveSources(path: String): Array<SaveSource>
+
+    /**
+     * Gives a save from [getSaveSources], or an empty one, to a game that has none.
+     * @return Whether the save could be created.
+     */
+    fun startWithSave(path: String, source: SaveSource?): Boolean =
+        startWithSave(path, source?.type ?: -1, source?.location ?: "")
+
+    private external fun startWithSave(path: String, type: Int, location: String): Boolean
+
+    /**
+     * Returns the folders of the save and of the extra data of a 3DS game, or null for something
+     * else. A path is empty if the game has no such folder.
+     */
+    external fun getSaveFolders(path: String): Array<String>?
 
     /**
      * Sets the current working user directory

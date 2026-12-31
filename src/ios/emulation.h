@@ -20,6 +20,7 @@
 #include "core/core.h"
 #include "core/frontend/applets/swkbd.h"
 #include "core/frontend/emu_window.h"
+#include "core/game_save.h"
 
 /// The part of the iOS app that does not depend on UIKit.
 namespace IOSFrontend {
@@ -188,6 +189,7 @@ private:
     u32 window_height{};
     bool window_is_portrait{};
     std::atomic<u64> current_program_id{};
+    std::atomic<u64> current_save_state_id{};
 
     std::mutex pause_mutex;
     std::condition_variable_any pause_cv;
@@ -207,6 +209,16 @@ std::optional<GameInfo> ReadGameInfo(const std::string& path);
 
 /// Programs in a folder and its subfolders, then the ones that are installed.
 std::vector<GameInfo> ListGames(const std::string& directory);
+
+/// Returns the saves that the user has to choose from before a game starts, or nothing if there is
+/// no doubt. Can take a moment, because it may read the whole file. See Core::GameSave::GetSources.
+/// @param games All games, from ListGames.
+std::vector<Core::SaveSource> GetSavesToChoose(const GameInfo& game,
+                                               const std::vector<GameInfo>& games);
+
+/// Gives a game one of the saves from GetSavesToChoose, or an empty one. Returns false if it could
+/// not be created.
+bool ChooseSave(const std::string& path, const std::optional<Core::SaveSource>& source);
 
 /// Whether this is a CIA file, which has to be installed before it can run.
 bool IsInstallable(const std::string& path);

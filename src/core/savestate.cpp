@@ -43,20 +43,20 @@ static_assert(sizeof(CSTHeader) == 256, "CSTHeader should be 256 bytes");
 
 constexpr std::array<u8, 4> header_magic_bytes{{'C', 'S', 'T', 0x1B}};
 
-static std::string GetSaveStatePath(u64 program_id, u64 movie_id, u32 slot) {
-    if (movie_id) {
-        return fmt::format("{}{:016X}.movie{:016X}.{:02d}.cst",
-                           FileUtil::GetUserPath(FileUtil::UserPath::StatesDir), program_id,
-                           movie_id, slot);
-    } else {
-        return fmt::format("{}{:016X}.{:02d}.cst",
-                           FileUtil::GetUserPath(FileUtil::UserPath::StatesDir), program_id, slot);
+static std::string GetSaveStatePath(u64 program_id, u64 save_state_id, u64 movie_id, u32 slot) {
+    std::string name =
+        fmt::format("{}{:016X}", FileUtil::GetUserPath(FileUtil::UserPath::StatesDir), program_id);
+    if (save_state_id) {
+        name += fmt::format("-{:016X}", save_state_id);
     }
+    if (movie_id) {
+        name += fmt::format(".movie{:016X}", movie_id);
+    }
+    return fmt::format("{}.{:02d}.cst", name, slot);
 }
 
 static bool ValidateSaveState(const CSTHeader& header, SaveStateInfo& info, u64 program_id,
-                              u64 movie_id) {
-    const auto path = GetSaveStatePath(program_id, movie_id, info.slot);
+                              const std::string& path) {
     if (header.filetype != header_magic_bytes) {
         LOG_WARNING(Core, "Invalid save state file {}", path);
         return false;
@@ -86,11 +86,11 @@ static bool ValidateSaveState(const CSTHeader& header, SaveStateInfo& info, u64 
     return true;
 }
 
-std::vector<SaveStateInfo> ListSaveStates(u64 program_id, u64 movie_id) {
+std::vector<SaveStateInfo> ListSaveStates(u64 program_id, u64 save_state_id, u64 movie_id) {
     std::vector<SaveStateInfo> result;
     result.reserve(SaveStateSlotCount);
     for (u32 slot = 0; slot <= SaveStateSlotCount; ++slot) {
-        const auto path = GetSaveStatePath(program_id, movie_id, slot);
+        const auto path = GetSaveStatePath(program_id, save_state_id, movie_id, slot);
         if (!FileUtil::Exists(path)) {
             continue;
         }
@@ -112,7 +112,7 @@ std::vector<SaveStateInfo> ListSaveStates(u64 program_id, u64 movie_id) {
             LOG_ERROR(Core, "Could not read from file {}", path);
             continue;
         }
-        if (!ValidateSaveState(header, info, program_id, movie_id)) {
+        if (!ValidateSaveState(header, info, program_id, path)) {
             continue;
         }
 
@@ -121,11 +121,11 @@ std::vector<SaveStateInfo> ListSaveStates(u64 program_id, u64 movie_id) {
     return result;
 }
 
-SaveStateInfo GetSaveStateInfo(u64 program_id, u64 movie_id, u32 slot) {
+SaveStateInfo GetSaveStateInfo(u64 program_id, u64 save_state_id, u64 movie_id, u32 slot) {
     SaveStateInfo info{};
     info.slot = std::numeric_limits<u32>::max();
 
-    const auto path = GetSaveStatePath(program_id, movie_id, slot);
+    const auto path = GetSaveStatePath(program_id, save_state_id, movie_id, slot);
     if (!FileUtil::Exists(path)) {
         return info;
     }
@@ -144,7 +144,7 @@ SaveStateInfo GetSaveStateInfo(u64 program_id, u64 movie_id, u32 slot) {
         LOG_ERROR(Core, "Could not read from file {}", path);
         return info;
     }
-    if (ValidateSaveState(header, info, program_id, movie_id)) {
+    if (ValidateSaveState(header, info, program_id, path)) {
         info.slot = slot;
     }
     return info;
@@ -182,7 +182,7 @@ void System::SaveState(u32 slot) const {
     const auto buffer = SaveStateData();
 
     const u64 movie_id = movie.GetCurrentMovieID();
-    const auto path = GetSaveStatePath(title_id, movie_id, slot);
+    const auto path = GetSaveStatePath(title_id, app_loader->GetSaveStateId(), movie_id, slot);
     if (!FileUtil::CreateFullPath(path)) {
         throw std::runtime_error("Could not create path " + path);
     }
@@ -226,7 +226,7 @@ void System::LoadState(u32 slot) {
     }
 
     const u64 movie_id = movie.GetCurrentMovieID();
-    const auto path = GetSaveStatePath(title_id, movie_id, slot);
+    const auto path = GetSaveStatePath(title_id, app_loader->GetSaveStateId(), movie_id, slot);
 
     std::vector<u8> compressed;
     {
@@ -243,7 +243,7 @@ void System::LoadState(u32 slot) {
         // validate header
         SaveStateInfo info;
         info.slot = slot;
-        if (!ValidateSaveState(header, info, title_id, movie_id) ||
+        if (!ValidateSaveState(header, info, title_id, path) ||
             info.status == SaveStateInfo::ValidationStatus::BuildMismatch) {
             throw std::runtime_error("Invalid savestate");
         }

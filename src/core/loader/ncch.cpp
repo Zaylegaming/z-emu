@@ -17,6 +17,7 @@
 #include "core/core.h"
 #include "core/file_sys/ncch_container.h"
 #include "core/file_sys/title_metadata.h"
+#include "core/game_save.h"
 #include "core/hle/kernel/kernel.h"
 #include "core/hle/kernel/process.h"
 #include "core/hle/kernel/resource_limit.h"
@@ -363,9 +364,50 @@ ResultStatus AppLoader_NCCH::Load(std::shared_ptr<Kernel::Process>& process) {
 
     system.ArchiveManager().RegisterSelfNCCH(*this);
 
+    if (const auto save = GetTitleSave()) {
+        if (const auto folder = save->Open()) {
+            LOG_INFO(Loader, "The save is in {}", *folder);
+            system.ArchiveManager().SetSaveFolder(ncch_program_id, *folder);
+            base_ncch.ReadContentId(save_state_id);
+        }
+    }
+
     ParseRegionLockoutInfo(ncch_program_id);
 
     return ResultStatus::Success;
+}
+
+std::unique_ptr<Core::TitleSave> AppLoader_NCCH::GetTitleSave() {
+    u64 program_id{};
+    u64 content_id{};
+    if (ReadProgramId(program_id) != ResultStatus::Success ||
+        !Core::TitleSave::IsSupported(program_id) ||
+        base_ncch.ReadContentId(content_id) != ResultStatus::Success) {
+        return nullptr;
+    }
+    u64 extdata_id{};
+    if (ReadExtdataId(extdata_id) != ResultStatus::Success) {
+        extdata_id = 0;
+    }
+
+    // Games with the same file name are in different folders, so the last folder helps too. The
+    // files of installed games have meaningless names.
+    std::string name;
+    const std::string path = GetReadablePath(filepath);
+    if (!path.empty() && !path.ends_with(".app")) {
+        const auto name_start = path.find_last_of("/\\");
+        const auto folder_start = name_start == std::string::npos || name_start == 0
+                                      ? std::string::npos
+                                      : path.find_last_of("/\\", name_start - 1);
+        name = folder_start == std::string::npos ? path : path.substr(folder_start + 1);
+    } else {
+        ReadTitle(name, false);
+    }
+    return std::make_unique<Core::TitleSave>(program_id, extdata_id, content_id, std::move(name));
+}
+
+std::unique_ptr<Core::GameSave> AppLoader_NCCH::GetSave() {
+    return GetTitleSave();
 }
 
 ResultStatus AppLoader_NCCH::IsExecutable(bool& out_executable) {

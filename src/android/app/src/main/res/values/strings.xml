@@ -1157,4 +1157,13 @@
     <string name="update_check_channel_stable">Stable</string>
     <string name="update_check_channel_prerelease">Prerelease</string>
 
+    <!-- Choice of the save of a game -->
+    <string name="choose_save">Choose a Save</string>
+    <string name="choose_save_message">Each game has its own save, even when two games have the same name.\n\n\"%1$s\" has no save of its own yet. What should it start with?</string>
+    <string name="choose_save_shared">Continue with the existing save</string>
+    <string name="choose_save_other_game">Copy the save of the other game \"%1$s\"</string>
+    <string name="choose_save_next_to_game">Copy the .sav file next to the game</string>
+    <string name="choose_save_empty">New game</string>
+    <string name="choose_save_error">The save for this game could not be created. Please check that there is enough space.</string>
+
 </resources>

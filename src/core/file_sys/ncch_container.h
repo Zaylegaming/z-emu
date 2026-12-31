@@ -318,6 +318,14 @@ public:
     Loader::ResultStatus ReadProgramId(u64_le& program_id);
 
     /**
+     * Get an ID that depends on the content of the NCCH container, to tell apart containers with
+     * the same program ID. It is the same for all formats that the container can be stored in, and
+     * it does not depend on mods.
+     * @return ResultStatus result of function
+     */
+    Loader::ResultStatus ReadContentId(u64& content_id);
+
+    /**
      * Get the Extdata ID of the NCCH container
      * @return ResultStatus result of function
      */

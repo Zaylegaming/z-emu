@@ -46,6 +46,11 @@ public:
         return mount_point;
     }
 
+    /// Changes the base folder of the archives. It has the same contents as the original one.
+    void SetMountPoint(const std::string& path) {
+        mount_point = path;
+    }
+
     Result Format(const Path& path, const FileSys::ArchiveFormatInfo& format_info, u64 program_id,
                   u32 directory_buckets, u32 file_buckets) override {
         return UnimplementedFunction(ErrorModule::FS);
@@ -109,6 +114,15 @@ std::string GetExtSaveDataPath(std::string_view mount_point, const Path& path);
  * @returns The complete path to the specified extdata archive in the host filesystem
  */
 std::string GetExtDataPathFromId(std::string_view mount_point, u64 extdata_id);
+
+/**
+ * Constructs a path to the concrete ExtData archive in the host filesystem based on the
+ * extdata ID and the base folder of the ExtSaveData archives.
+ * @param container_path The base folder of the ExtSaveData archives, see GetExtDataContainerPath.
+ * @param extdata_id The id of the ExtSaveData
+ * @returns The complete path to the specified extdata archive in the host filesystem
+ */
+std::string GetExtDataPath(std::string_view container_path, u64 extdata_id);
 
 /**
  * Constructs a path to the base folder to hold concrete ExtSaveData archives in the host file

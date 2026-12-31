@@ -77,6 +77,10 @@ class DiscordInterface;
 }
 #endif
 
+namespace Loader {
+class AppLoader;
+}
+
 namespace PlayTime {
 class PlayTimeManager;
 }
@@ -205,6 +209,9 @@ private:
     void AllowOSSleep();
 
     bool LoadROM(const QString& filename);
+    /// Asks which save the game should start with if this is not clear. Returns false if the game
+    /// should not start.
+    bool ChooseSave(Loader::AppLoader& loader, const QString& filename);
     void BootGame(const QString& filename);
     void ShutdownGame();
 

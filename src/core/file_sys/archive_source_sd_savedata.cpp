@@ -22,17 +22,15 @@ std::string GetSaveDataContainerPath(const std::string& sdmc_directory) {
     return fmt::format("{}Nintendo 3DS/{}/{}/title/", sdmc_directory, SYSTEM_ID, SDCARD_ID);
 }
 
-std::string GetSaveDataPath(const std::string& mount_location, u64 program_id) {
+std::string GetUsualDataFolder(const std::string& mount_location, u64 program_id) {
     u32 high = static_cast<u32>(program_id >> 32);
     u32 low = static_cast<u32>(program_id & 0xFFFFFFFF);
-    return fmt::format("{}{:08x}/{:08x}/data/00000001/", mount_location, high, low);
+    return fmt::format("{}{:08x}/{:08x}/data/", mount_location, high, low);
 }
 
-std::string GetSaveDataMetadataPath(const std::string& mount_location, u64 program_id) {
-    u32 high = static_cast<u32>(program_id >> 32);
-    u32 low = static_cast<u32>(program_id & 0xFFFFFFFF);
-    return fmt::format("{}{:08x}/{:08x}/data/00000001.metadata", mount_location, high, low);
-}
+// Inside of a data folder.
+constexpr char SaveDataFolder[] = "00000001/";
+constexpr char MetadataFile[] = "00000001.metadata";
 
 } // namespace
 
@@ -49,7 +47,7 @@ ResultVal<std::unique_ptr<ArchiveBackend>> ArchiveSource_SDSaveData::Open(
                                   Core::PerfStats::PerfArticEventBits::ARTIC_SAVE_DATA, *this,
                                   archive_id != Service::FS::ArchiveIdCode::SaveData);
     } else {
-        std::string concrete_mount_point = GetSaveDataPath(mount_point, program_id);
+        std::string concrete_mount_point = GetDataFolder(program_id) + SaveDataFolder;
         if (!FileUtil::Exists(concrete_mount_point)) {
             // When a SaveData archive is created for the first time, it is not yet formatted and
             // the save file/directory structure expected by the game has not yet been initialized.
@@ -83,12 +81,12 @@ Result ArchiveSource_SDSaveData::Format(u64 program_id,
         auto resp = artic_client->Send(req);
         return ArticArchive::RespResult(resp);
     } else {
-        std::string concrete_mount_point = GetSaveDataPath(mount_point, program_id);
+        std::string concrete_mount_point = GetDataFolder(program_id) + SaveDataFolder;
         FileUtil::DeleteDirRecursively(concrete_mount_point);
         FileUtil::CreateFullPath(concrete_mount_point);
 
         // Write the format metadata
-        std::string metadata_path = GetSaveDataMetadataPath(mount_point, program_id);
+        std::string metadata_path = GetDataFolder(program_id) + MetadataFile;
         FileUtil::IOFile file(metadata_path, "wb");
 
         if (file.IsOpen()) {
@@ -123,7 +121,7 @@ ResultVal<ArchiveFormatInfo> ArchiveSource_SDSaveData::GetFormatInfo(
         memcpy(&info, info_buf->first, sizeof(info));
         return info;
     } else {
-        std::string metadata_path = GetSaveDataMetadataPath(mount_point, program_id);
+        std::string metadata_path = GetDataFolder(program_id) + MetadataFile;
         FileUtil::IOFile file(metadata_path, "rb");
 
         if (!file.IsOpen()) {
@@ -140,7 +138,14 @@ ResultVal<ArchiveFormatInfo> ArchiveSource_SDSaveData::GetFormatInfo(
 
 std::string ArchiveSource_SDSaveData::GetSaveDataPathFor(const std::string& mount_point,
                                                          u64 program_id) {
-    return GetSaveDataPath(GetSaveDataContainerPath(mount_point), program_id);
+    return GetUsualDataFolder(GetSaveDataContainerPath(mount_point), program_id) + SaveDataFolder;
+}
+
+std::string ArchiveSource_SDSaveData::GetDataFolder(u64 program_id) const {
+    if (!redirected_data_folder.empty() && program_id == redirected_program_id) {
+        return redirected_data_folder;
+    }
+    return GetUsualDataFolder(mount_point, program_id);
 }
 
 } // namespace FileSys

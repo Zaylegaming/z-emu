@@ -42,8 +42,10 @@
 #include "core/core.h"
 #include "core/file_sys/archive_extsavedata.h"
 #include "core/file_sys/archive_source_sd_savedata.h"
+#include "core/game_save.h"
 #include "core/hle/service/am/am.h"
 #include "core/hle/service/fs/archive.h"
+#include "core/loader/loader.h"
 #include "qcursor.h"
 
 // On Mac OS X, the Return key does not trigger the activation signal for some reason. Fix it.
@@ -803,17 +805,22 @@ void GameList::AddGamePopup(QMenu& context_menu, const QString& path, const QStr
     favorite->setChecked(UISettings::values.favorited_ids.contains(program_id));
 
     std::string sdmc_dir = FileUtil::GetUserPath(FileUtil::UserPath::SDMCDir);
-    open_save_location->setEnabled(
-        is_application && FileUtil::Exists(FileSys::ArchiveSource_SDSaveData::GetSaveDataPathFor(
-                              sdmc_dir, program_id)));
-
-    if (extdata_id) {
-        open_extdata_location->setEnabled(
-            is_application &&
-            FileUtil::Exists(FileSys::GetExtDataPathFromId(sdmc_dir, extdata_id)));
-    } else {
-        open_extdata_location->setVisible(false);
+    std::string save_folder;
+    std::string extdata_folder;
+    if (is_application) {
+        const auto loader = Loader::GetLoader(path.toStdString());
+        if (const auto save = loader ? loader->GetSave() : nullptr) {
+            save_folder = save->GetSaveFolder();
+            extdata_folder = save->GetExtDataFolder();
+        } else {
+            save_folder =
+                FileSys::ArchiveSource_SDSaveData::GetSaveDataPathFor(sdmc_dir, program_id);
+            extdata_folder = FileSys::GetExtDataPathFromId(sdmc_dir, extdata_id);
+        }
     }
+    open_save_location->setEnabled(is_application && FileUtil::Exists(save_folder));
+    open_extdata_location->setEnabled(is_application && FileUtil::Exists(extdata_folder));
+    open_extdata_location->setVisible(extdata_id != 0);
 
     const auto update_program_id = program_id | 0xE00000000;
     const auto dlc_program_id = program_id | 0x8C00000000;
@@ -851,12 +858,10 @@ void GameList::AddGamePopup(QMenu& context_menu, const QString& path, const QStr
     uninstall_dlc->setEnabled(has_dlc);
 
     connect(favorite, &QAction::triggered, [this, program_id]() { ToggleFavorite(program_id); });
-    connect(open_save_location, &QAction::triggered, this, [this, program_id] {
-        emit OpenFolderRequested(program_id, GameListOpenTarget::SAVE_DATA);
-    });
-    connect(open_extdata_location, &QAction::triggered, this, [this, extdata_id] {
-        emit OpenFolderRequested(extdata_id, GameListOpenTarget::EXT_DATA);
-    });
+    connect(open_save_location, &QAction::triggered, this,
+            [this, save_folder] { emit OpenDirectory(QString::fromStdString(save_folder)); });
+    connect(open_extdata_location, &QAction::triggered, this,
+            [this, extdata_folder] { emit OpenDirectory(QString::fromStdString(extdata_folder)); });
     if (cartridge_insert) {
         connect(cartridge_insert, &QAction::triggered, this, [this, path, is_inserted] {
             if (is_inserted) {
@@ -1278,6 +1283,23 @@ void GameList::RemoveFavorite(u64 program_id) {
             return;
         }
     }
+}
+
+bool GameList::HasSimilarGame(const QString& path, u64 program_id) const {
+    const QString name = QFileInfo(path).completeBaseName();
+    for (int i = 0; i < item_model->rowCount(); i++) {
+        const auto* folder = item_model->item(i);
+        for (int j = 0; j < folder->rowCount(); j++) {
+            const auto* game = folder->child(j);
+            const QString game_path = game->data(GameListItemPath::FullPathRole).toString();
+            if (game_path != path &&
+                (game->data(GameListItemPath::ProgramIdRole).toULongLong() == program_id ||
+                 QFileInfo(game_path).completeBaseName().compare(name, Qt::CaseInsensitive) == 0)) {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 QString GameList::FindGameByProgramID(u64 program_id, int role) {

@@ -27,13 +27,11 @@ class HandheldSession {
 public:
     /**
      * Turns on a console with a game in it.
-     * @param rom_path The path of the game, to look for a save next to it.
-     * @param name The name of the game, for the file of its save.
+     * @param save_path The path of the save. The file is created if it does not exist.
      * @param result Receives the reason why this returns null.
      */
     static std::unique_ptr<HandheldSession> Create(System& system, Handheld::Console console,
-                                                   Handheld::Rom rom, const std::string& rom_path,
-                                                   const std::string& name,
+                                                   Handheld::Rom rom, const std::string& save_path,
                                                    Handheld::LoadResult& result);
 
     ~HandheldSession();

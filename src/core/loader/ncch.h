@@ -10,6 +10,10 @@
 #include "core/file_sys/ncch_container.h"
 #include "core/loader/loader.h"
 
+namespace Core {
+class TitleSave;
+}
+
 namespace Service::AM {
 class BundleCIAHandler;
 }
@@ -72,6 +76,12 @@ public:
 
     ResultStatus ReadExtdataId(u64& out_extdata_id) override;
 
+    std::unique_ptr<Core::GameSave> GetSave() override;
+
+    u64 GetSaveStateId() const override {
+        return save_state_id;
+    }
+
     ResultStatus ReadRomFS(std::shared_ptr<FileSys::RomFSReader>& romfs_file) override;
 
     ResultStatus ReadUpdateRomFS(std::shared_ptr<FileSys::RomFSReader>& romfs_file) override;
@@ -112,12 +122,15 @@ private:
 
     ResultStatus OpenUpdateNCCH();
 
+    std::unique_ptr<Core::TitleSave> GetTitleSave();
+
     FileSys::NCCHContainer base_ncch;
     FileSys::NCCHContainer update_ncch;
     FileSys::NCCHContainer* overlay_ncch;
     std::unique_ptr<Service::AM::BundleCIAHandler> bundle_cia_handler;
 
     std::vector<u32> preferred_regions;
+    u64 save_state_id{};
 
     std::string filepath;
     FileType filetype;

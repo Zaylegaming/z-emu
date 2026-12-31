@@ -7,6 +7,7 @@ add_executable(tests
     core/core_timing.cpp
     core/file_sys/ncch_container.cpp
     core/file_sys/path_parser.cpp
+    core/game_save.cpp
     core/hle/kernel/hle_ipc.cpp
     core/memory/memory.cpp
     core/memory/vm_manager.cpp

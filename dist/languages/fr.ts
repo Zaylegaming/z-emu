@@ -5399,6 +5399,16 @@ Souhaitez-vous la télécharger ?</translation>
         <source>Secondary Window</source>
         <translation>Fenêtre secondaire</translation>
     </message>
+    <message>
+        <location filename="../../src/citra_qt/citra_qt.cpp" line="1635"/>
+        <source>Save Error</source>
+        <translation>Erreur de sauvegarde</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/citra_qt.cpp" line="1636"/>
+        <source>The save for this game could not be created. Please check that there is enough space on the disk.</source>
+        <translation>La sauvegarde de ce jeu n&apos;a pas pu être créée. Veuillez vérifier qu&apos;il reste assez de place sur le disque.</translation>
+    </message>
 </context>
 <context>
     <name>GPUCommandListModel</name>
@@ -7808,6 +7818,58 @@ Il a peut-être quitté la salon.</translation>
         <location filename="../../src/citra_qt/debugger/registers.cpp" line="196"/>
         <source>Vector Iteration Count</source>
         <translation>Vector Iteration Count</translation>
+    </message>
+</context>
+<context>
+    <name>SaveDialog</name>
+    <message>
+        <location filename="../../src/citra_qt/save_dialog.cpp" line="23"/>
+        <source>Continue with the existing save</source>
+        <translation>Reprendre la sauvegarde existante</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/save_dialog.cpp" line="25"/>
+        <source>Copy the save of the other game &quot;%1&quot;</source>
+        <translation>Copier la sauvegarde de l&apos;autre jeu « %1 »</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/save_dialog.cpp" line="27"/>
+        <source>Copy the .sav file next to the game</source>
+        <translation>Copier le fichier .sav placé à côté du jeu</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/save_dialog.cpp" line="34"/>
+        <source>Continue with the existing save (%1)</source>
+        <translation>Reprendre la sauvegarde existante (%1)</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/save_dialog.cpp" line="36"/>
+        <source>Copy the save of the other game &quot;%1&quot; (%2)</source>
+        <translation>Copier la sauvegarde de l&apos;autre jeu « %1 » (%2)</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/save_dialog.cpp" line="38"/>
+        <source>Copy the .sav file next to the game (%1)</source>
+        <translation>Copier le fichier .sav placé à côté du jeu (%1)</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/save_dialog.cpp" line="48"/>
+        <source>Choose a Save</source>
+        <translation>Choisir une sauvegarde</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/save_dialog.cpp" line="52"/>
+        <source>Each game has its own save, even when two games have the same name.
+
+&quot;%1&quot; has no save of its own yet. What should it start with?</source>
+        <translation>Chaque jeu a sa propre sauvegarde, même si deux jeux ont le même nom.
+
+« %1 » n&apos;a pas encore la sienne. Avec quoi doit-il commencer ?</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/save_dialog.cpp" line="72"/>
+        <source>New game</source>
+        <translation>Nouvelle partie</translation>
     </message>
 </context>
 <context>

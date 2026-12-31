@@ -302,6 +302,16 @@ public:
     /// Registers a new NCCH file with the SelfNCCH archive factory
     void RegisterSelfNCCH(Loader::AppLoader& app_loader);
 
+    /**
+     * Makes the running program use its own folder for its save data and its extra data, instead of
+     * the ones that it shares with the other programs with the same title ID.
+     * @param folder See Core::TitleSave.
+     */
+    void SetSaveFolder(u64 program_id, const std::string& folder);
+
+    /// Returns the base folder of the extra data on the SD card for the running program.
+    std::string GetExtDataFolder() const;
+
     void RegisterArticSaveDataSource(std::shared_ptr<Network::ArticBase::Client>& client);
 
     void RegisterArticExtData(std::shared_ptr<Network::ArticBase::Client>& client);

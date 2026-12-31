@@ -747,21 +747,21 @@ bool DeleteDirRecursively(const std::string& directory, unsigned int recursion) 
     return true;
 }
 
-void CopyDir([[maybe_unused]] const std::string& source_path,
-             [[maybe_unused]] const std::string& dest_path) {
+bool CopyDir(const std::string& source_path, const std::string& dest_path) {
     if (source_path == dest_path)
-        return;
+        return true;
 
     if (!FileUtil::Exists(source_path))
-        return;
+        return true;
 
-    if (!FileUtil::Exists(dest_path))
-        FileUtil::CreateFullPath(dest_path);
+    if (!FileUtil::Exists(dest_path) && !FileUtil::CreateFullPath(dest_path))
+        return false;
 
     const auto entries = ListDirectoryEntries(source_path);
-    if (!entries.has_value() || (*entries).empty())
-        return;
+    if (!entries.has_value())
+        return false;
 
+    bool is_success = true;
     for (const std::string& virtual_name : *entries) {
         if (virtual_name == "." || virtual_name == "..")
             continue;
@@ -773,15 +773,31 @@ void CopyDir([[maybe_unused]] const std::string& source_path,
             source += '/';
             dest += '/';
 
-            if (!FileUtil::Exists(dest))
-                FileUtil::CreateFullPath(dest);
-
-            CopyDir(source, dest);
-        } else {
-            if (!FileUtil::Exists(dest))
-                FileUtil::Copy(source, dest);
+            is_success = CopyDir(source, dest) && is_success;
+        } else if (!FileUtil::Exists(dest)) {
+            // Compare the sizes too, since the last bytes may not fit on the disk.
+            is_success = FileUtil::Copy(source, dest) &&
+                         FileUtil::GetSize(source) == FileUtil::GetSize(dest) && is_success;
         }
     }
+    return is_success;
+}
+
+u64 GetModificationTime(const std::string& filename) {
+#ifdef _WIN32
+    struct _stat64 file_info;
+    const int result = _wstat64(Common::UTF8ToUTF16W(filename).c_str(), &file_info);
+#elif defined(ANDROID) && !defined(HAVE_LIBRETRO_VFS)
+    if (!AndroidUtils::CanUseRawFS()) {
+        return 0;
+    }
+    struct stat file_info;
+    const int result = stat(AndroidUtils::TranslateFilePath(filename).c_str(), &file_info);
+#else
+    struct stat file_info;
+    const int result = stat(filename.c_str(), &file_info);
+#endif
+    return result == 0 ? static_cast<u64>(file_info.st_mtime) : 0;
 }
 
 std::optional<std::string> GetCurrentDir() {

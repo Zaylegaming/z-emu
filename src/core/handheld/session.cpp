@@ -138,23 +138,11 @@ VideoCore::GPU::ExternalFramebuffer CopyScreen(System& system, PAddr address,
 
 std::unique_ptr<HandheldSession> HandheldSession::Create(System& system, Handheld::Console console,
                                                          Handheld::Rom rom,
-                                                         const std::string& rom_path,
-                                                         const std::string& name,
+                                                         const std::string& save_path,
                                                          Handheld::LoadResult& result) {
-    // Games of both consoles can have the same name.
-    const std::string save_path = FileUtil::GetUserPath(FileUtil::UserPath::HandheldSavesDir) +
-                                  (console == Handheld::Console::GBA ? "gba/" : "nds/") + name +
-                                  ".sav";
     std::vector<u8> save;
     if (FileUtil::Exists(save_path)) {
         save = ReadFile(save_path);
-    } else {
-        // Other emulators keep the save next to the game. Continue from there.
-        const std::string other_path = rom_path.substr(0, rom_path.rfind('.')) + ".sav";
-        if (FileUtil::Exists(other_path)) {
-            LOG_INFO(Core, "Copying the save that is next to the game");
-            save = ReadFile(other_path);
-        }
     }
 
     auto core = Handheld::CreateCore(console, std::move(rom), std::move(save),

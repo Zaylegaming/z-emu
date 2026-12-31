@@ -16,6 +16,7 @@
 #include "core/file_sys/file_backend.h"
 #include "core/hle/kernel/hle_ipc.h"
 #include "core/hle/service/boss/online_service.h"
+#include "core/hle/service/fs/archive.h"
 
 namespace Service::BOSS {
 
@@ -208,6 +209,8 @@ FileSys::Path OnlineService::GetBossDataDir() {
 std::unique_ptr<FileSys::ArchiveBackend> OnlineService::OpenBossExtData() {
     FileSys::ArchiveFactory_ExtSaveData boss_extdata_archive_factory(
         FileUtil::GetUserPath(FileUtil::UserPath::SDMCDir), FileSys::ExtSaveDataType::Boss);
+    boss_extdata_archive_factory.SetMountPoint(
+        Core::System::GetInstance().ArchiveManager().GetExtDataFolder());
     const FileSys::Path boss_path{GetBossDataDir()};
     auto archive_result = boss_extdata_archive_factory.Open(boss_path, 0);
     if (!archive_result.Succeeded()) {

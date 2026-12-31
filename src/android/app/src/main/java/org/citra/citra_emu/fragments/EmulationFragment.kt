@@ -159,7 +159,7 @@ class EmulationFragment :
 
         // So this fragment doesn't restart on configuration changes; i.e. rotation.
         retainInstance = true
-        emulationState = EmulationState(launchPath)
+        emulationState = EmulationState(launchPath, ::chooseSave)
         screenAdjustmentUtil =
             ScreenAdjustmentUtil(
                 requireContext(),
@@ -167,6 +167,18 @@ class EmulationFragment :
             )
         EmulationLifecycleUtil.addPauseResumeHook(onPause)
         EmulationLifecycleUtil.addShutdownHook(onShutdown)
+    }
+
+    /** Called on the emulation thread before the game starts. Returns whether it should start. */
+    private fun chooseSave(path: String): Boolean {
+        if (SaveDialogFragment.chooseSave(this, game, path)) {
+            return true
+        }
+        // Otherwise the user started another game, which uses the same activity.
+        if (!isRemoving) {
+            activity?.finish()
+        }
+        return false
     }
 
     private fun abortLaunch() {
@@ -1669,7 +1681,11 @@ class EmulationFragment :
         ViewCompat.setOnApplyWindowInsetsListener(binding.inGameMenu, applyCutoutInsets)
     }
 
-    private class EmulationState(private val gamePath: String) {
+    /** @param chooseSave Called before the game starts. Returns whether it should start. */
+    private class EmulationState(
+        private val gamePath: String,
+        private val chooseSave: (path: String) -> Boolean
+    ) {
         private var state: State
         private var surface: Surface? = null
 
@@ -1787,7 +1803,9 @@ class EmulationFragment :
                     TurboHelper.setTurboEnabled(false, false)
                     Thread({
                         Log.debug("[EmulationFragment] Starting emulation thread.")
-                        NativeLibrary.run(gamePath)
+                        if (chooseSave(gamePath)) {
+                            NativeLibrary.run(gamePath)
+                        }
                     }, "NativeEmulation").start()
                 }
 

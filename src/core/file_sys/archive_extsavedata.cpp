@@ -186,7 +186,13 @@ std::string GetExtSaveDataPath(std::string_view mount_point, const Path& path) {
     ExtSaveDataArchivePath path_data;
     std::memcpy(&path_data, vec_data.data(), sizeof(path_data));
 
-    return fmt::format("{}{:08X}/{:08X}/", mount_point, path_data.save_high, path_data.save_low);
+    return GetExtDataPath(mount_point,
+                          static_cast<u64>(path_data.save_high) << 32 | path_data.save_low);
+}
+
+std::string GetExtDataPath(std::string_view container_path, u64 extdata_id) {
+    return fmt::format("{}{:08X}/{:08X}/", container_path, static_cast<u32>(extdata_id >> 32),
+                       static_cast<u32>(extdata_id));
 }
 
 std::string GetExtDataContainerPath(std::string_view mount_point, bool shared) {
@@ -197,10 +203,7 @@ std::string GetExtDataContainerPath(std::string_view mount_point, bool shared) {
 }
 
 std::string GetExtDataPathFromId(std::string_view mount_point, u64 extdata_id) {
-    const u32 high = static_cast<u32>(extdata_id >> 32);
-    const u32 low = static_cast<u32>(extdata_id & 0xFFFFFFFF);
-
-    return fmt::format("{}{:08x}/{:08x}/", GetExtDataContainerPath(mount_point, false), high, low);
+    return GetExtDataPath(GetExtDataContainerPath(mount_point, false), extdata_id);
 }
 
 Path ConstructExtDataBinaryPath(u32 media_type, u32 high, u32 low) {
@@ -371,20 +374,14 @@ Result ArchiveFactory_ExtSaveData::DeleteExtData(Service::FS::MediaType media_ty
         FileSys::Path path =
             FileSys::ConstructExtDataBinaryPath(static_cast<u32>(media_type), high, low);
 
-        std::string media_type_directory;
-        if (media_type == Service::FS::MediaType::NAND) {
-            media_type_directory = FileUtil::GetUserPath(FileUtil::UserPath::NANDDir);
-        } else if (media_type == Service::FS::MediaType::SDMC) {
-            media_type_directory = FileUtil::GetUserPath(FileUtil::UserPath::SDMCDir);
-        } else {
+        if (media_type != Service::FS::MediaType::NAND &&
+            media_type != Service::FS::MediaType::SDMC) {
             LOG_ERROR(Service_FS, "Unsupported media type {}", media_type);
             return ResultUnknown; // TODO(Subv): Find the right error code
         }
 
         // Delete all directories (/user, /boss) and the icon file.
-        std::string base_path = FileSys::GetExtDataContainerPath(
-            media_type_directory, media_type == Service::FS::MediaType::NAND);
-        std::string extsavedata_path = FileSys::GetExtSaveDataPath(base_path, path);
+        std::string extsavedata_path = FileSys::GetExtSaveDataPath(mount_point, path);
         if (FileUtil::Exists(extsavedata_path) && !FileUtil::DeleteDirRecursively(extsavedata_path))
             return ResultUnknown; // TODO(Subv): Find the right error code
         return ResultSuccess;

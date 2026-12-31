@@ -40,6 +40,7 @@
 #include "core/core.h"
 #include "core/frontend/applets/default_applets.h"
 #include "core/frontend/camera/factory.h"
+#include "core/game_save.h"
 #include "core/hle/service/am/am.h"
 #include "core/hle/service/fs/archive.h"
 #include "core/hle/service/nfc/nfc.h"
@@ -975,6 +976,63 @@ jlong Java_org_citra_citra_1emu_NativeLibrary_getTitleId(JNIEnv* env, [[maybe_un
     return static_cast<jlong>(title_id);
 }
 
+jobjectArray Java_org_citra_citra_1emu_NativeLibrary_getSaveSources(JNIEnv* env,
+                                                                    [[maybe_unused]] jobject obj,
+                                                                    jstring j_path) {
+    const auto loader = Loader::GetLoader(GetJString(env, j_path));
+    const auto save = loader ? loader->GetSave() : nullptr;
+    const auto sources = save ? save->GetSources() : std::vector<Core::SaveSource>{};
+
+    const jclass source_class = env->FindClass("org/citra/citra_emu/model/SaveSource");
+    const jmethodID constructor =
+        env->GetMethodID(source_class, "<init>", "(ILjava/lang/String;JLjava/lang/String;)V");
+    const jobjectArray array =
+        env->NewObjectArray(static_cast<jsize>(sources.size()), source_class, nullptr);
+    for (std::size_t i = 0; i < sources.size(); ++i) {
+        const auto& source = sources[i];
+        env->SetObjectArrayElement(
+            array, static_cast<jsize>(i),
+            env->NewObject(source_class, constructor, static_cast<jint>(source.type),
+                           ToJString(env, source.game_name), static_cast<jlong>(source.time),
+                           ToJString(env, source.location)));
+    }
+    return array;
+}
+
+jboolean Java_org_citra_citra_1emu_NativeLibrary_startWithSave(JNIEnv* env,
+                                                               [[maybe_unused]] jobject obj,
+                                                               jstring j_path, jint type,
+                                                               jstring j_location) {
+    const auto loader = Loader::GetLoader(GetJString(env, j_path));
+    const auto save = loader ? loader->GetSave() : nullptr;
+    if (!save) {
+        return JNI_FALSE;
+    }
+    if (type < 0) {
+        return save->StartEmpty();
+    }
+    return save->StartWith({
+        .type = static_cast<Core::SaveSource::Type>(type),
+        .location = GetJString(env, j_location),
+    });
+}
+
+jobjectArray Java_org_citra_citra_1emu_NativeLibrary_getSaveFolders(JNIEnv* env,
+                                                                    [[maybe_unused]] jobject obj,
+                                                                    jstring j_path) {
+    const auto loader = Loader::GetLoader(GetJString(env, j_path));
+    u64 title_id{};
+    if (!loader || loader->ReadProgramId(title_id) != Loader::ResultStatus::Success ||
+        !Core::TitleSave::IsSupported(title_id)) {
+        return nullptr;
+    }
+    const auto save = loader->GetSave();
+    if (!save) {
+        return nullptr;
+    }
+    return ToJStringArray(env, {save->GetSaveFolder(), save->GetExtDataFolder()});
+}
+
 jboolean Java_org_citra_citra_1emu_NativeLibrary_getIsSystemTitle(JNIEnv* env,
                                                                   [[maybe_unused]] jobject obj,
                                                                   jstring path) {
@@ -1217,7 +1275,8 @@ jobjectArray Java_org_citra_citra_1emu_NativeLibrary_getSavestateInfo(
         return nullptr;
     }
 
-    const auto savestates = Core::ListSaveStates(title_id, system.Movie().GetCurrentMovieID());
+    const auto savestates = Core::ListSaveStates(title_id, system.GetAppLoader().GetSaveStateId(),
+                                                 system.Movie().GetCurrentMovieID());
     const jobjectArray array =
         env->NewObjectArray(static_cast<jsize>(savestates.size()), savestate_info_class, nullptr);
     for (std::size_t i = 0; i < savestates.size(); ++i) {

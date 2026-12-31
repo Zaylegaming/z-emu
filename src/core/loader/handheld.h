@@ -11,8 +11,9 @@
 #include "core/loader/loader.h"
 
 namespace Core {
+class HandheldSave;
 class HandheldSession;
-}
+} // namespace Core
 
 namespace Loader {
 
@@ -36,6 +37,13 @@ public:
 
     ResultStatus Load(std::shared_ptr<Kernel::Process>& process) override;
 
+    std::unique_ptr<Core::GameSave> GetSave() override;
+
+    /// The title ID of these games does not depend on all of their content.
+    u64 GetSaveStateId() const override {
+        return content_id.value_or(0);
+    }
+
     std::unique_ptr<Core::HandheldSession> TakeHandheldSession() override;
 
     ResultStatus ReadIcon(std::vector<u8>& buffer, bool prefer_update_icon) override;
@@ -45,11 +53,17 @@ public:
     ResultStatus ReadTitle(std::string& title, bool prefer_update_title) override;
 
 private:
+    std::unique_ptr<Core::HandheldSave> GetHandheldSave();
+
+    /// Returns a number that is different for each game.
+    u64 GetContentId();
+
     FileType filetype;
     std::string filepath;
     /// The name of the file, without its folder and its extension.
     std::string name;
     std::optional<u64> program_id;
+    std::optional<u64> content_id;
     std::unique_ptr<Core::HandheldSession> session;
 };
 
