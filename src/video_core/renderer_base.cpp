@@ -72,6 +72,7 @@ void RendererBase::EndFrame() {
 
     system.ProcessPendingWork(Core::WorkPoint::FrameEnd);
     system.frame_limiter.DoFrameLimiting(system.CoreTiming().GetGlobalTimeUs());
+    WaitForLowLatency();
 
     // On fast enough devices, the time limiter sleep spans most of the 16ms period
     // between VBlank events. If an input event lands in that period, then the change

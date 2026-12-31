@@ -12,12 +12,13 @@
 namespace Vulkan {
 
 class Instance;
+class LowLatency;
 class Scheduler;
 
 class Swapchain {
 public:
-    explicit Swapchain(const Instance& instance, u32 width, u32 height, vk::SurfaceKHR surface,
-                       bool low_refresh_rate);
+    explicit Swapchain(const Instance& instance, LowLatency& low_latency, u32 width, u32 height,
+                       vk::SurfaceKHR surface, bool low_refresh_rate);
     ~Swapchain();
 
     /// Creates (or recreates) the swapchain with a given size.
@@ -27,7 +28,13 @@ public:
     bool AcquireNextImage();
 
     /// Presents the current image and move to the next one
-    void Present();
+    /// @param latency_frame Id of the frame from LowLatency, or 0
+    void Present(u64 latency_frame);
+
+    /// Returns true when the swapchain has been created for NVIDIA Reflex
+    bool IsLatencySwapchain() const {
+        return is_latency_swapchain;
+    }
 
     vk::SurfaceKHR GetSurface() const {
         return surface;
@@ -90,6 +97,7 @@ private:
 
 private:
     const Instance& instance;
+    LowLatency& low_latency;
     vk::SwapchainKHR swapchain{VK_NULL_HANDLE};
     vk::SurfaceKHR surface{};
     vk::SurfaceFormatKHR surface_format;
@@ -107,6 +115,7 @@ private:
     u32 frame_index = 0;
     bool needs_recreation = true;
     bool low_refresh_rate;
+    bool is_latency_swapchain = false;
 };
 
 } // namespace Vulkan

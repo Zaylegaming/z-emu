@@ -123,6 +123,10 @@ protected:
     /// Called on VBlanks where the guest application submits a frame.
     virtual void LimitFramesAheadOfGpu() {}
 
+    /// Waits for the best time to start a frame with the technology of the GPU, if enabled.
+    /// Called right before the inputs are read.
+    virtual void WaitForLowLatency() {}
+
     Core::System& system;
     RendererSettings settings;
     Frontend::EmuWindow& render_window;    /// Reference to the render window handle.

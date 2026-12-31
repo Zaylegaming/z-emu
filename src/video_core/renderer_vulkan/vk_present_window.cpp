@@ -102,8 +102,13 @@ PresentWindow::PresentWindow(Frontend::EmuWindow& emu_window_, const Instance& i
     : emu_window{emu_window_}, instance{instance_}, scheduler{scheduler_},
       low_refresh_rate{low_refresh_rate_},
       surface{CreateSurface(instance.GetInstance(), emu_window)}, next_surface{surface},
-      swapchain{instance, emu_window.GetFramebufferLayout().width,
-                emu_window.GetFramebufferLayout().height, surface, low_refresh_rate_},
+      low_latency{instance, !emu_window.isSecondary()},
+      swapchain{instance,
+                low_latency,
+                emu_window.GetFramebufferLayout().width,
+                emu_window.GetFramebufferLayout().height,
+                surface,
+                low_refresh_rate_},
       graphics_queue{instance.GetGraphicsQueue()}, present_renderpass{CreateRenderpass()},
       vsync_enabled{Settings::values.use_vsync.GetValue()},
       blit_supported{
@@ -282,7 +287,14 @@ Frame* PresentWindow::GetRenderFrame() {
     return frame;
 }
 
+void PresentWindow::WaitForLowLatency() {
+    low_latency.BeginFrame();
+    scheduler.SetLatencyFrame(low_latency.CurrentSubmissionFrame());
+}
+
 void PresentWindow::Present(Frame* frame) {
+    frame->latency_frame = low_latency.CurrentFrame();
+
     if (!use_present_thread) {
         scheduler.WaitWorker();
         CopyToSwapchain(frame);
@@ -389,7 +401,9 @@ void PresentWindow::CopyToSwapchain(Frame* frame) {
     const bool size_changed =
         swapchain.GetWidth() != frame->width || swapchain.GetHeight() != frame->height;
     const bool vsync_changed = vsync_enabled != use_vsync;
-    if (vsync_changed || size_changed) [[unlikely]] {
+    const bool latency_changed =
+        swapchain.IsLatencySwapchain() != low_latency.NeedsLatencySwapchain();
+    if (vsync_changed || size_changed || latency_changed) [[unlikely]] {
         vsync_enabled = use_vsync;
         recreate_swapchain();
     }
@@ -490,7 +504,13 @@ void PresentWindow::CopyToSwapchain(Frame* frame) {
     const vk::Semaphore image_acquired = swapchain.GetImageAcquiredSemaphore();
     const std::array wait_semaphores = {image_acquired, frame->render_ready};
 
+    const vk::LatencySubmissionPresentIdNV latency_info = {
+        .presentID = frame->latency_frame,
+    };
+
     vk::SubmitInfo submit_info = {
+        .pNext =
+            swapchain.IsLatencySwapchain() && frame->latency_frame != 0 ? &latency_info : nullptr,
         .waitSemaphoreCount = static_cast<u32>(wait_semaphores.size()),
         .pWaitSemaphores = wait_semaphores.data(),
         .pWaitDstStageMask = wait_stage_masks.data(),
@@ -509,7 +529,7 @@ void PresentWindow::CopyToSwapchain(Frame* frame) {
         UNREACHABLE();
     }
 
-    swapchain.Present();
+    swapchain.Present(frame->latency_frame);
 }
 
 vk::RenderPass PresentWindow::CreateRenderpass() {

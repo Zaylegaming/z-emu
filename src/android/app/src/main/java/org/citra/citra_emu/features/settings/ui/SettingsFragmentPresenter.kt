@@ -1027,6 +1027,31 @@ class SettingsFragmentPresenter(
                 )
             )
             add(
+                SingleChoiceSetting(
+                    editingSettings,
+                    IntSetting.SCREEN_UPSCALER,
+                    R.string.screen_upscaler_name,
+                    R.string.screen_upscaler_description,
+                    R.array.screenUpscalerNames,
+                    R.array.screenUpscalerValues,
+                    IntSetting.SCREEN_UPSCALER.key,
+                    IntSetting.SCREEN_UPSCALER.defaultValue
+                )
+            )
+            add(
+                SliderSetting(
+                    editingSettings,
+                    IntSetting.UPSCALER_SHARPNESS,
+                    R.string.upscaler_sharpness_name,
+                    R.string.upscaler_sharpness_description,
+                    0,
+                    100,
+                    "%",
+                    IntSetting.UPSCALER_SHARPNESS.key,
+                    IntSetting.UPSCALER_SHARPNESS.defaultValue.toFloat()
+                )
+            )
+            add(
                 SliderSetting(
                     editingSettings,
                     IntSetting.DELAY_RENDER_THREAD_US,

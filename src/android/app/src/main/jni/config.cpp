@@ -214,6 +214,8 @@ void Config::ReadValues() {
     ReadSetting("Renderer", Settings::values.use_skip_duplicate_frames);
     ReadSetting("Renderer", Settings::values.texture_filter);
     ReadSetting("Renderer", Settings::values.texture_sampling);
+    ReadSetting("Renderer", Settings::values.screen_upscaler);
+    ReadSetting("Renderer", Settings::values.upscaler_sharpness);
     ReadSetting("Renderer", Settings::values.turbo_limit);
     bool use_frame_limit =
         GetSettingFromKey<bool>("Renderer", Settings::Keys::use_frame_limit, true);

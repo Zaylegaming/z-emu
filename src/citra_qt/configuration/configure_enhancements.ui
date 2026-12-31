@@ -305,6 +305,101 @@
         </layout>
        </widget>
       </item>
+      <item>
+       <widget class="QWidget" name="widget_screen_upscaler" native="true">
+        <layout class="QHBoxLayout" name="horizontalLayout_screen_upscaler">
+         <property name="leftMargin">
+          <number>0</number>
+         </property>
+         <property name="topMargin">
+          <number>0</number>
+         </property>
+         <property name="rightMargin">
+          <number>0</number>
+         </property>
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QLabel" name="screen_upscaler_label">
+           <property name="toolTip">
+            <string>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Scales the image up to the size of the window with a sharper result than the linear filter. Works on all graphics cards, with OpenGL and Vulkan.&lt;/p&gt;&lt;p&gt;It has no effect when the internal resolution is higher than the size of the screens in the window.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</string>
+           </property>
+           <property name="text">
+            <string>Screen Upscaling</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QComboBox" name="screen_upscaler_combobox">
+           <item>
+            <property name="text">
+             <string>None</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string notr="true">AMD FSR 1.0</string>
+            </property>
+           </item>
+           <item>
+            <property name="text">
+             <string notr="true">NVIDIA Image Scaling</string>
+            </property>
+           </item>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
+      <item>
+       <widget class="QWidget" name="widget_upscaler_sharpness" native="true">
+        <layout class="QHBoxLayout" name="horizontalLayout_upscaler_sharpness">
+         <property name="leftMargin">
+          <number>0</number>
+         </property>
+         <property name="topMargin">
+          <number>0</number>
+         </property>
+         <property name="rightMargin">
+          <number>0</number>
+         </property>
+         <property name="bottomMargin">
+          <number>0</number>
+         </property>
+         <item>
+          <widget class="QLabel" name="upscaler_sharpness_label">
+           <property name="text">
+            <string>Screen Upscaling Sharpness</string>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QSlider" name="upscaler_sharpness_slider">
+           <property name="maximum">
+            <number>100</number>
+           </property>
+           <property name="singleStep">
+            <number>5</number>
+           </property>
+           <property name="pageStep">
+            <number>10</number>
+           </property>
+           <property name="orientation">
+            <enum>Qt::Horizontal</enum>
+           </property>
+          </widget>
+         </item>
+         <item>
+          <widget class="QLabel" name="upscaler_sharpness_value">
+           <property name="alignment">
+            <set>Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter</set>
+           </property>
+          </widget>
+         </item>
+        </layout>
+       </widget>
+      </item>
      </layout>
     </widget>
    </item>
@@ -507,6 +602,8 @@
   <tabstop>toggle_linear_filter</tabstop>
   <tabstop>shader_combobox</tabstop>
   <tabstop>texture_filter_combobox</tabstop>
+  <tabstop>screen_upscaler_combobox</tabstop>
+  <tabstop>upscaler_sharpness_slider</tabstop>
   <tabstop>render_3d_combobox</tabstop>
   <tabstop>factor_3d</tabstop>
   <tabstop>mono_rendering_eye</tabstop>

@@ -262,6 +262,16 @@ public:
         return properties.pipelineCacheUUID;
     }
 
+    /// Returns true when VK_NV_low_latency2 and VK_KHR_present_id are supported
+    bool IsLowLatency2Supported() const {
+        return low_latency2;
+    }
+
+    /// Returns true when VK_AMD_anti_lag is supported
+    bool IsAntiLagSupported() const {
+        return anti_lag;
+    }
+
     /// Returns the minimum required alignment for uniforms
     vk::DeviceSize UniformMinAlignment() const {
         return properties.limits.minUniformBufferOffsetAlignment;
@@ -270,6 +280,11 @@ public:
     /// Returns the minimum alignemt required for accessing host-mapped device memory
     vk::DeviceSize NonCoherentAtomSize() const {
         return properties.limits.nonCoherentAtomSize;
+    }
+
+    /// Returns the maximum width and height of 2D images
+    u32 MaxImageDimension2D() const {
+        return properties.limits.maxImageDimension2D;
     }
 
     /// Returns the maximum supported elements in a texel buffer
@@ -384,6 +399,9 @@ protected:
     bool pipeline_creation_cache_control{};
     bool fragment_shader_barycentric{};
     bool shader_float16{};
+    bool present_id{};
+    bool low_latency2{};
+    bool anti_lag{};
     bool shader_stencil_export{};
     bool external_memory_host{};
     u64 min_imported_host_pointer_alignment{};

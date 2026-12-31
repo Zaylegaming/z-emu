@@ -268,6 +268,7 @@ void Emulation::ApplyOptions(const Options& options) {
     values.is_new_3ds = options.is_new_3ds;
     values.resolution_factor = options.resolution_factor;
     values.filter_mode = options.linear_filtering;
+    values.screen_upscaler = options.screen_upscaler;
     values.async_shader_compilation = options.async_shader_compilation;
     values.layout_option = options.landscape_layout;
     values.portrait_layout_option = Settings::PortraitLayoutOption::PortraitTopFullWidth;

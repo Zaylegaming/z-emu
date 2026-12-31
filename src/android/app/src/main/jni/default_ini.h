@@ -37,6 +37,7 @@ constexpr std::array android_config_omitted_keys = {
     Settings::Keys::enable_exception_handler, // Does nothing as the error is ignored
     Settings::Keys::use_gdbstub,              // GDB functionality disabled by deafult on Android
     Settings::Keys::gdbstub_port,
+    Settings::Keys::low_latency_mode, // The Vulkan extensions only exist on PC
 };
 
 // clang-format off
@@ -169,6 +170,14 @@ static const char* android_config_default_file_content = (BOOST_HANA_STRING(R"(
 # cases with poorly behaved games when upscaling.
 # 0 (default): Game Controlled, 1: Nearest Neighbor, 2: Linear
 )") DECLARE_KEY(texture_sampling) BOOST_HANA_STRING(R"(
+
+# Scales the image up to the size of the screens on the display
+# 0 (default): None, 1: AMD FSR 1.0, 2: NVIDIA Image Scaling
+)") DECLARE_KEY(screen_upscaler) BOOST_HANA_STRING(R"(
+
+# Strength of the sharpening of the screen upscaler
+# 0 - 100, 50 (default)
+)") DECLARE_KEY(upscaler_sharpness) BOOST_HANA_STRING(R"(
 
 # Forces VSync on the display thread. Can cause input delay, so only turn this on
 # if you have screen tearing, which is unusual on Android

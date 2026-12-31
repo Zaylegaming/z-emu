@@ -110,6 +110,20 @@ class LicensesFragment : Fragment() {
                 R.string.license_mgba_text
             ),
             License(
+                R.string.license_fsr,
+                R.string.license_fsr_description,
+                R.string.license_fsr_link,
+                R.string.license_fsr_copyright,
+                R.string.license_mit
+            ),
+            License(
+                R.string.license_nis,
+                R.string.license_nis_description,
+                R.string.license_nis_link,
+                R.string.license_nis_copyright,
+                R.string.license_mit
+            ),
+            License(
                 R.string.license_nihstro,
                 R.string.license_nihstro_description,
                 R.string.license_nihstro_link,

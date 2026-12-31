@@ -7,6 +7,7 @@
 #include <mutex>
 #include <queue>
 #include "common/polyfill_thread.h"
+#include "video_core/renderer_vulkan/vk_low_latency.h"
 #include "video_core/renderer_vulkan/vk_swapchain.h"
 
 VK_DEFINE_HANDLE(VmaAllocation)
@@ -32,6 +33,7 @@ struct Frame {
     vk::Semaphore render_ready;
     vk::Fence present_done;
     vk::CommandBuffer cmdbuf;
+    u64 latency_frame;
 };
 
 class PresentWindow final {
@@ -63,6 +65,9 @@ public:
         return swapchain.GetImageCount();
     }
 
+    /// Waits for the best time to start the next frame of this window
+    void WaitForLowLatency();
+
     vk::Format GetSurfaceFormat() const noexcept {
         return swapchain.GetSurfaceFormat().format;
     }
@@ -81,6 +86,7 @@ private:
     bool low_refresh_rate;
     vk::SurfaceKHR surface;
     vk::SurfaceKHR next_surface{};
+    LowLatency low_latency;
     Swapchain swapchain;
     vk::CommandPool command_pool;
     vk::Queue graphics_queue;

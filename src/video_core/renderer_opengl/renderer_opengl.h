@@ -5,11 +5,14 @@
 #pragma once
 
 #include <array>
+#include <memory>
+#include <span>
 #include "video_core/renderer_base.h"
 #include "video_core/renderer_opengl/frame_dumper_opengl.h"
 #include "video_core/renderer_opengl/gl_driver.h"
 #include "video_core/renderer_opengl/gl_rasterizer.h"
 #include "video_core/renderer_opengl/gl_resource_manager.h"
+#include "video_core/renderer_opengl/gl_screen_upscaler.h"
 #include "video_core/renderer_opengl/gl_state.h"
 
 namespace Layout {
@@ -36,7 +39,17 @@ struct TextureInfo {
 struct ScreenInfo {
     GLuint display_texture;
     Common::Rectangle<float> display_texcoords;
+    /// Part of display_texture that holds the screen in texels, empty for the LCD fill color
+    Common::Rectangle<u32> display_rect;
     TextureInfo texture;
+};
+
+/// A screen ready to be drawn, either as is or already scaled to its size in the window
+struct DisplayInfo {
+    GLuint texture;
+    Common::Rectangle<f32> texcoords;
+    f32 width;
+    f32 height;
 };
 
 class RendererOpenGL : public VideoCore::RendererBase {
@@ -68,6 +81,10 @@ private:
                          std::unique_ptr<Frontend::TextureMailbox>& mailbox, bool flipped);
     void ConfigureFramebufferTexture(TextureInfo& texture,
                                      const Pica::FramebufferConfig& framebuffer);
+    /// Prepares the textures of the screens to draw, scaling them up if enabled in the settings
+    void PrepareDisplayInfos(const Layout::FramebufferLayout& layout);
+    void UpscaleScreen(DisplayInfo& display_info, u32 screen_id, float width, float height,
+                       Layout::DisplayOrientation orientation);
     void DrawScreens(const Layout::FramebufferLayout& layout, bool flipped);
     void ApplySecondLayerOpacity(float opacity = 1.0f);
     void ResetSecondLayerOpacity();
@@ -75,11 +92,11 @@ private:
                           const Common::Rectangle<u32>& bottom_screen);
     void DrawTopScreen(const Layout::FramebufferLayout& layout,
                        const Common::Rectangle<u32>& top_screen);
-    void DrawSingleScreen(const ScreenInfo& screen_info, float x, float y, float w, float h,
+    void DrawSingleScreen(const DisplayInfo& display_info, float x, float y, float w, float h,
                           Layout::DisplayOrientation orientation);
-    void DrawSingleScreenStereo(const ScreenInfo& screen_info_l, const ScreenInfo& screen_info_r,
-                                float x, float y, float w, float h,
-                                Layout::DisplayOrientation orientation);
+    void DrawSingleScreenStereo(const DisplayInfo& display_info_l,
+                                const DisplayInfo& display_info_r, float x, float y, float w,
+                                float h, Layout::DisplayOrientation orientation);
 
     // Loads framebuffer from emulated memory into the display information structure
     void LoadFBToScreenInfo(const Pica::FramebufferConfig& framebuffer, ScreenInfo& screen_info,
@@ -103,6 +120,11 @@ private:
     // Display information for top and bottom screens respectively
     std::array<ScreenInfo, 3> screen_infos;
     std::array<OGLTexture, 3> fill_textures;
+    std::array<DisplayInfo, 3> main_display_infos{};
+    std::array<DisplayInfo, 3> additional_display_infos{};
+    /// Infos of the screens being drawn, one of the two above
+    std::span<const DisplayInfo, 3> display_infos{main_display_infos};
+    std::unique_ptr<ScreenUpscaler> screen_upscaler;
 
     // Shader uniform location indices
     GLuint uniform_modelview_matrix;

@@ -94,6 +94,7 @@ IOSFrontend::Options LoadOptions() {
         @"cpuClock" : @100,
         @"layout" : @(static_cast<int>(Settings::LayoutOption::LargeScreen)),
         @"linearFiltering" : @YES,
+        @"screenUpscaler" : @(static_cast<int>(Settings::ScreenUpscaler::None)),
         @"asyncShaders" : @YES,
         @"hwShaders" : @YES,
         @"sound" : @YES,
@@ -108,6 +109,8 @@ IOSFrontend::Options LoadOptions() {
     options.landscape_layout =
         static_cast<Settings::LayoutOption>([defaults integerForKey:@"layout"]);
     options.linear_filtering = [defaults boolForKey:@"linearFiltering"];
+    options.screen_upscaler =
+        static_cast<Settings::ScreenUpscaler>([defaults integerForKey:@"screenUpscaler"]);
     options.async_shader_compilation = [defaults boolForKey:@"asyncShaders"];
     // These two are not in the settings: they are for launch arguments.
     options.use_hw_shaders = [defaults boolForKey:@"hwShaders"];

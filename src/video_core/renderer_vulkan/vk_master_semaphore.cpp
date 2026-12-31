@@ -77,7 +77,11 @@ void MasterSemaphoreTimeline::SubmitWork(vk::CommandBuffer cmdbuf, vk::Semaphore
         vk::PipelineStageFlagBits::eColorAttachmentOutput,
     };
 
+    const vk::LatencySubmissionPresentIdNV latency_si = {
+        .presentID = latency_frame,
+    };
     const vk::TimelineSemaphoreSubmitInfoKHR timeline_si = {
+        .pNext = latency_frame != 0 ? &latency_si : nullptr,
         .waitSemaphoreValueCount = num_wait_semaphores,
         .pWaitSemaphoreValues = wait_values.data(),
         .signalSemaphoreValueCount = num_signal_semaphores,

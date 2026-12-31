@@ -406,7 +406,8 @@ bool Instance::CreateDevice() {
         vk::PhysicalDeviceFragmentShaderInterlockFeaturesEXT,
         vk::PhysicalDevicePipelineCreationCacheControlFeaturesEXT,
         vk::PhysicalDeviceFragmentShaderBarycentricFeaturesKHR,
-        vk::PhysicalDeviceShaderFloat16Int8FeaturesKHR>();
+        vk::PhysicalDeviceShaderFloat16Int8FeaturesKHR, vk::PhysicalDevicePresentIdFeaturesKHR,
+        vk::PhysicalDeviceAntiLagFeaturesAMD>();
     const vk::StructureChain properties_chain =
         physical_device
             .getProperties2<vk::PhysicalDeviceProperties2, vk::PhysicalDeviceDriverProperties,
@@ -495,6 +496,16 @@ bool Instance::CreateDevice() {
         add_extension(VK_KHR_FRAGMENT_SHADER_BARYCENTRIC_EXTENSION_NAME, is_moltenvk,
                       "the PerVertexKHR attribute is not supported by MoltenVK");
     const bool has_shader_float16 = add_extension(VK_KHR_SHADER_FLOAT16_INT8_EXTENSION_NAME);
+#ifdef HAVE_LIBRETRO
+    // The frontend presents the frames
+    constexpr bool has_low_latency2 = false;
+    constexpr bool has_anti_lag = false;
+#else
+    const bool has_low_latency2 = has_timeline_semaphores &&
+                                  add_extension(VK_NV_LOW_LATENCY_2_EXTENSION_NAME) &&
+                                  add_extension(VK_KHR_PRESENT_ID_EXTENSION_NAME);
+    const bool has_anti_lag = add_extension(VK_AMD_ANTI_LAG_EXTENSION_NAME);
+#endif
 
     const auto family_properties = physical_device.getQueueFamilyProperties();
     if (family_properties.empty()) {
@@ -559,6 +570,8 @@ bool Instance::CreateDevice() {
         vk::PhysicalDevicePipelineCreationCacheControlFeaturesEXT{},
         vk::PhysicalDeviceFragmentShaderBarycentricFeaturesKHR{},
         vk::PhysicalDeviceShaderFloat16Int8FeaturesKHR{},
+        vk::PhysicalDevicePresentIdFeaturesKHR{},
+        vk::PhysicalDeviceAntiLagFeaturesAMD{},
     };
 
 #define PROP_GET(structName, prop, property) property = properties_chain.get<structName>().prop;
@@ -689,6 +702,19 @@ bool Instance::CreateDevice() {
         FEAT_SET(vk::PhysicalDeviceShaderFloat16Int8FeaturesKHR, shaderFloat16, shader_float16)
     } else {
         device_chain.unlink<vk::PhysicalDeviceShaderFloat16Int8FeaturesKHR>();
+    }
+
+    if (has_low_latency2) {
+        FEAT_SET(vk::PhysicalDevicePresentIdFeaturesKHR, presentId, present_id)
+        low_latency2 = present_id && timeline_semaphores;
+    } else {
+        device_chain.unlink<vk::PhysicalDevicePresentIdFeaturesKHR>();
+    }
+
+    if (has_anti_lag) {
+        FEAT_SET(vk::PhysicalDeviceAntiLagFeaturesAMD, antiLag, anti_lag)
+    } else {
+        device_chain.unlink<vk::PhysicalDeviceAntiLagFeaturesAMD>();
     }
 
 #undef PROP_GET

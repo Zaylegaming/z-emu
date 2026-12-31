@@ -315,6 +315,18 @@
         <item>2</item>
     </integer-array>
 
+    <string-array name="screenUpscalerNames">
+        <item>@string/none</item>
+        <item>@string/amd_fsr</item>
+        <item>@string/nvidia_image_scaling</item>
+    </string-array>
+
+    <integer-array name="screenUpscalerValues">
+        <item>0</item>
+        <item>1</item>
+        <item>2</item>
+    </integer-array>
+
     <string-array name="textureFilterNames">
         <item>@string/none</item>
         <item>@string/anime4k</item>

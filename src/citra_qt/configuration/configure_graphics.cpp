@@ -122,6 +122,10 @@ void ConfigureGraphics::SetConfiguration() {
                                                &Settings::values.texture_sampling);
         ConfigurationShared::SetHighlight(ui->widget_texture_sampling,
                                           !Settings::values.texture_sampling.UsingGlobal());
+        ConfigurationShared::SetPerGameSetting(ui->low_latency_combobox,
+                                               &Settings::values.low_latency_mode);
+        ConfigurationShared::SetHighlight(ui->widget_low_latency,
+                                          !Settings::values.low_latency_mode.UsingGlobal());
         ConfigurationShared::SetHighlight(
             ui->delay_render_layout, !Settings::values.delay_game_render_thread_us.UsingGlobal());
 
@@ -139,6 +143,8 @@ void ConfigureGraphics::SetConfiguration() {
             static_cast<int>(Settings::values.physical_device.GetValue()));
         ui->texture_sampling_combobox->setCurrentIndex(
             static_cast<int>(Settings::values.texture_sampling.GetValue()));
+        ui->low_latency_combobox->setCurrentIndex(
+            static_cast<int>(Settings::values.low_latency_mode.GetValue()));
     }
 
     ui->toggle_hw_shader->setChecked(Settings::values.use_hw_shader.GetValue());
@@ -184,6 +190,8 @@ void ConfigureGraphics::ApplyConfiguration() {
                                              ui->toggle_fast_precision, shaders_fast_precision);
     ConfigurationShared::ApplyPerGameSetting(&Settings::values.texture_sampling,
                                              ui->texture_sampling_combobox);
+    ConfigurationShared::ApplyPerGameSetting(&Settings::values.low_latency_mode,
+                                             ui->low_latency_combobox);
     ConfigurationShared::ApplyPerGameSetting(&Settings::values.use_disk_shader_cache,
                                              ui->toggle_disk_shader_cache, use_disk_shader_cache);
     ConfigurationShared::ApplyPerGameSetting(&Settings::values.use_vsync, ui->toggle_vsync,
@@ -233,6 +241,7 @@ void ConfigureGraphics::SetupPerGameUI() {
         ui->toggle_async_shaders->setEnabled(
             Settings::values.async_shader_compilation.UsingGlobal());
         ui->widget_texture_sampling->setEnabled(Settings::values.texture_sampling.UsingGlobal());
+        ui->low_latency_combobox->setEnabled(Settings::values.low_latency_mode.UsingGlobal());
         ui->toggle_async_present->setEnabled(Settings::values.async_presentation.UsingGlobal());
         ui->graphics_api_combo->setEnabled(Settings::values.graphics_api.UsingGlobal());
         ui->physical_device_combo->setEnabled(Settings::values.physical_device.UsingGlobal());
@@ -262,6 +271,10 @@ void ConfigureGraphics::SetupPerGameUI() {
     ConfigurationShared::SetColoredComboBox(
         ui->texture_sampling_combobox, ui->widget_texture_sampling,
         static_cast<int>(Settings::values.texture_sampling.GetValue(true)));
+
+    ConfigurationShared::SetColoredComboBox(
+        ui->low_latency_combobox, ui->widget_low_latency,
+        static_cast<int>(Settings::values.low_latency_mode.GetValue(true)));
 
     ConfigurationShared::SetColoredTristate(ui->toggle_hw_shader, Settings::values.use_hw_shader,
                                             use_hw_shader);
@@ -317,4 +330,5 @@ void ConfigureGraphics::SetPhysicalDeviceComboVisibility(int index) {
     ui->spirv_shader_gen->setVisible(effective_api == Settings::GraphicsAPI::Vulkan);
     ui->disable_spirv_optimizer->setVisible(effective_api == Settings::GraphicsAPI::Vulkan);
     ui->opengl_renderer_group->setVisible(effective_api == Settings::GraphicsAPI::OpenGL);
+    ui->widget_low_latency->setEnabled(effective_api == Settings::GraphicsAPI::Vulkan);
 }

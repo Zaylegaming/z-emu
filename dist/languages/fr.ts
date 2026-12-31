@@ -1310,6 +1310,21 @@ Souhaitez vous ignorer l&apos;erreur et poursuivre ?</translation>
         <source>Async custom texture loading</source>
         <translation>Chargement asynchrone des textures personnalisées</translation>
     </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_enhancements.ui" line="326"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Scales the image up to the size of the window with a sharper result than the linear filter. Works on all graphics cards, with OpenGL and Vulkan.&lt;/p&gt;&lt;p&gt;It has no effect when the internal resolution is higher than the size of the screens in the window.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Agrandit l&apos;image à la taille de la fenêtre avec un résultat plus net que le filtrage linéaire. Fonctionne sur toutes les cartes graphiques, avec OpenGL et Vulkan.&lt;/p&gt;&lt;p&gt;Sans effet quand la résolution interne dépasse la taille des écrans dans la fenêtre.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_enhancements.ui" line="329"/>
+        <source>Screen Upscaling</source>
+        <translation>Agrandissement de l&apos;image</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_enhancements.ui" line="373"/>
+        <source>Screen Upscaling Sharpness</source>
+        <translation>Netteté de l&apos;agrandissement</translation>
+    </message>
 </context>
 <context>
     <name>ConfigureGeneral</name>
@@ -1659,6 +1674,31 @@ Souhaitez vous ignorer l&apos;erreur et poursuivre ?</translation>
         <location filename="../../src/citra_qt/configuration/configure_graphics.ui" line="440"/>
         <source>Simulate 3DS GPU timings</source>
         <translation>Simuler les timings du GPU de la 3DS</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_graphics.ui" line="365"/>
+        <source>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Reduces the time between your inputs and the image with NVIDIA Reflex or AMD Anti-Lag, depending on your graphics card.&lt;/p&gt;&lt;p&gt;Requires the Vulkan graphics API and a graphics driver that supports one of them. It has no effect otherwise.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</source>
+        <translation>&lt;html&gt;&lt;head/&gt;&lt;body&gt;&lt;p&gt;Réduit le délai entre vos actions et l&apos;image avec NVIDIA Reflex ou AMD Anti-Lag, selon votre carte graphique.&lt;/p&gt;&lt;p&gt;Nécessite l&apos;API graphique Vulkan et un pilote graphique compatible avec l&apos;une des deux. Sans effet sinon.&lt;/p&gt;&lt;/body&gt;&lt;/html&gt;</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_graphics.ui" line="368"/>
+        <source>Low Latency (NVIDIA Reflex / AMD Anti-Lag)</source>
+        <translation>Latence réduite (NVIDIA Reflex / AMD Anti-Lag)</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_graphics.ui" line="376"/>
+        <source>Off</source>
+        <translation>Désactivée</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_graphics.ui" line="381"/>
+        <source>On</source>
+        <translation>Activée</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/configuration/configure_graphics.ui" line="386"/>
+        <source>On + Boost (NVIDIA only)</source>
+        <translation>Activée + Boost (NVIDIA seulement)</translation>
     </message>
 </context>
 <context>

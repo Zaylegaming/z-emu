@@ -14,6 +14,8 @@ Z Emu started on 30 December 2026 from Azahar commit `ab42e9699edc0702d3b78ade53
 
 - Titles of 4 GiB and more are supported.
 - Game Boy Advance games (`.gba`) and Nintendo DS games (`.nds`) run in the same application, see below.
+- The screens can be scaled up with AMD FSR 1.0 or NVIDIA Image Scaling, and the latency can be reduced with
+  NVIDIA Reflex or AMD Anti-Lag, see below.
 - The application, its files and its data directory are called Z Emu. Data from Azahar, Citra or Lime3DS can be
   imported on the first start.
 - The logo and icons are new.
@@ -30,6 +32,20 @@ They are in the game list with the ones of the 3DS, and use the same controls. N
 - **BIOS** files of your own console are used if they are in the `sysdata` folder: `gba_bios.bin`, `bios7.bin` and
   `bios9.bin`. DS games that are still encrypted need the last two.
 - **Not supported**: games that only run on the DSi, wireless play, and cheats in these games.
+
+## NVIDIA and AMD technologies
+
+They are all off by default.
+
+- **AMD FSR 1.0 and NVIDIA Image Scaling** make the image sharper when the window is larger than the internal
+  resolution. They run on the GPUs of all brands, with OpenGL and Vulkan. On a computer they are in Graphics,
+  Enhancements, Screen Upscaling.
+- **NVIDIA Reflex and AMD Anti-Lag** reduce the time between the controls and the image. They need Vulkan, a GPU of
+  the brand and a driver that has `VK_NV_low_latency2` or `VK_AMD_anti_lag`. They are in Graphics, Advanced.
+- **Frame generation** is a part of the drivers: NVIDIA Smooth Motion with Vulkan, and AMD Fluid Motion Frames. It is
+  turned on for `z-emu.exe` in the application of the driver.
+- **DLSS, and FSR 2 and later, are not included**: they need the motion of each pixel, which 3DS games do not give. The
+  license of the DLSS SDK also does not allow its use in GPL software.
 
 ## Building
 
@@ -67,5 +83,9 @@ Game Boy Advance games run with [mGBA](https://github.com/mgba-emu/mgba) 0.10.5,
 [Mozilla Public License 2.0](https://mozilla.org/MPL/2.0/). Nintendo DS games run with
 [melonDS](https://github.com/melonDS-emu/melonDS) 1.1, Copyright melonDS team, under the GPLv3 or any later version.
 Both are unmodified, and their source code is in `externals`.
+
+The shaders of Screen Upscaling are adapted from [AMD FidelityFX Super Resolution
+1.0](https://github.com/GPUOpen-Effects/FidelityFX-FSR) and [NVIDIA Image
+Scaling](https://github.com/NVIDIAGameWorks/NVIDIAImageScaling), both under the MIT license (see `misc/licenses`).
 
 The Z Emu logo replaces Azahar's.

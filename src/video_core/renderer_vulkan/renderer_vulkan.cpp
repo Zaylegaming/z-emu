@@ -174,6 +174,7 @@ void RendererVulkan::PrepareRendertarget() {
         const auto color_fill = fb_id == 0 ? regs_lcd.color_fill_top : regs_lcd.color_fill_bottom;
         if (color_fill.is_enabled) {
             screen_infos[i].image_view = texture.image_view;
+            screen_infos[i].src_rect = {};
             FillScreen(color_fill.AsVector(), texture);
             continue;
         }
@@ -182,13 +183,97 @@ void RendererVulkan::PrepareRendertarget() {
     }
 }
 
-void RendererVulkan::PrepareDraw(Frame* frame, const Layout::FramebufferLayout& layout) {
+void RendererVulkan::PrepareDisplayInfos(const Layout::FramebufferLayout& layout) {
+    const u32 scale_factor = GetResolutionScaleFactor();
+    for (u32 index = 0; index < screen_infos.size(); index++) {
+        const ScreenInfo& screen_info = screen_infos[index];
+        main_display_infos[index] = {
+            .image_view = screen_info.image_view,
+            .texcoords = screen_info.texcoords,
+            .width = static_cast<f32>(screen_info.texture.width * scale_factor),
+            .height = static_cast<f32>(screen_info.texture.height * scale_factor),
+        };
+    }
+    additional_display_infos = main_display_infos;
+
+    if (screen_upscaler) {
+        screen_upscaler->Reset();
+    }
+    if (Settings::values.screen_upscaler.GetValue() == Settings::ScreenUpscaler::None) {
+        return;
+    }
+    if (!screen_upscaler) {
+        screen_upscaler =
+            std::make_unique<ScreenUpscaler>(instance, scheduler, renderpass_cache, update_queue);
+    }
+
+    const auto orientation = layout.is_rotated ? Layout::DisplayOrientation::Landscape
+                                               : Layout::DisplayOrientation::Portrait;
+    const bool half_width = layout.render_3d_mode == Settings::StereoRenderOption::SideBySide;
+    const auto upscale = [&](std::array<DisplayInfo, 3>& infos, bool is_bottom,
+                             const Common::Rectangle<u32>& rect) {
+        const float width = static_cast<float>(rect.GetWidth()) / (half_width ? 2.f : 1.f);
+        const float height = static_cast<float>(rect.GetHeight());
+        if (is_bottom) {
+            UpscaleScreen(infos[2], 2, width, height, orientation);
+        } else if (layout.render_3d_mode == Settings::StereoRenderOption::Off) {
+            const u32 eye = static_cast<u32>(Settings::values.mono_render_option.GetValue());
+            UpscaleScreen(infos[eye], eye, width, height, orientation);
+        } else {
+            UpscaleScreen(infos[0], 0, width, height, orientation);
+            UpscaleScreen(infos[1], 1, width, height, orientation);
+        }
+    };
+
+    if (layout.top_screen_enabled) {
+        upscale(main_display_infos, false, layout.top_screen);
+    }
+    if (layout.bottom_screen_enabled) {
+        upscale(main_display_infos, true, layout.bottom_screen);
+    }
+    if (layout.additional_screen_enabled) {
+        upscale(additional_display_infos, layout.additional_screen_is_bottom,
+                layout.additional_screen);
+    }
+}
+
+void RendererVulkan::UpscaleScreen(DisplayInfo& display_info, u32 screen_id, float width,
+                                   float height, Layout::DisplayOrientation orientation) {
+    // The images of the 3DS screens are rotated by 90 degrees
+    if (orientation == Layout::DisplayOrientation::Landscape ||
+        orientation == Layout::DisplayOrientation::LandscapeFlipped) {
+        std::swap(width, height);
+    }
+
+    const ScreenInfo& screen_info = screen_infos[screen_id];
+    const u32 upscaled_width = static_cast<u32>(width);
+    const u32 upscaled_height = static_cast<u32>(height);
+    const vk::ImageView image_view = screen_upscaler->Upscale(
+        screen_info.image_view, screen_info.src_rect, upscaled_width, upscaled_height);
+    if (!image_view) {
+        return;
+    }
+    display_info = {
+        .image_view = image_view,
+        .texcoords = {0.f, 0.f, 1.f, 1.f},
+        .width = static_cast<f32>(upscaled_width),
+        .height = static_cast<f32>(upscaled_height),
+    };
+}
+
+vk::DescriptorSet RendererVulkan::CommitPresentSet(std::span<const DisplayInfo, 3> infos) {
     const auto sampler = present_samplers[!Settings::values.filter_mode.GetValue()];
     const auto present_set = present_heap.Commit();
-    for (u32 index = 0; index < screen_infos.size(); index++) {
-        update_queue.AddImageSampler(present_set, 0, index, screen_infos[index].image_view,
-                                     sampler);
+    for (u32 index = 0; index < infos.size(); index++) {
+        update_queue.AddImageSampler(present_set, 0, index, infos[index].image_view, sampler);
     }
+    return present_set;
+}
+
+void RendererVulkan::PrepareDraw(Frame* frame, const Layout::FramebufferLayout& layout) {
+    PrepareDisplayInfos(layout);
+    display_infos = main_display_infos;
+    const auto present_set = CommitPresentSet(display_infos);
 
     renderpass_cache.EndRendering();
     scheduler.Record([this, layout, frame, present_set,
@@ -251,6 +336,7 @@ void RendererVulkan::RenderToWindow(PresentWindow& window, const Layout::Framebu
         DrawScreens(frame, layout, flipped);
         scheduler.Flush(frame->render_ready);
         window.Present(frame);
+        main_window_presented |= &window == &main_present_window;
         if ((secondaryWindowEnabled && isSecondaryWindow) || (!secondaryWindowEnabled)) {
             Core::PerfStats::game_frames_updated = false;
             screenRendered = true;
@@ -285,6 +371,7 @@ void RendererVulkan::LoadFBToScreenInfo(const Pica::FramebufferConfig& framebuff
         // Reset the screen info's display texture to its own permanent texture
         screen_info.image_view = screen_info.texture.image_view;
         screen_info.texcoords = {0.f, 0.f, 1.f, 1.f};
+        screen_info.src_rect = {};
 
         ASSERT(false);
     }
@@ -733,8 +820,8 @@ void RendererVulkan::ReloadPipeline(Settings::StereoRenderOption render_3d) {
 
 void RendererVulkan::DrawSingleScreen(u32 screen_id, float x, float y, float w, float h,
                                       Layout::DisplayOrientation orientation) {
-    const ScreenInfo& screen_info = screen_infos[screen_id];
-    const auto& texcoords = screen_info.texcoords;
+    const DisplayInfo& display_info = display_infos[screen_id];
+    const auto& texcoords = display_info.texcoords;
 
     std::array<ScreenRectVertex, 4> vertices;
     switch (orientation) {
@@ -782,12 +869,8 @@ void RendererVulkan::DrawSingleScreen(u32 screen_id, float x, float y, float w, 
     std::memcpy(data, vertices.data(), size);
     vertex_buffer.Commit(size);
 
-    const u32 scale_factor = GetResolutionScaleFactor();
-    draw_info.i_resolution =
-        Common::MakeVec(static_cast<f32>(screen_info.texture.width * scale_factor),
-                        static_cast<f32>(screen_info.texture.height * scale_factor),
-                        1.0f / static_cast<f32>(screen_info.texture.width * scale_factor),
-                        1.0f / static_cast<f32>(screen_info.texture.height * scale_factor));
+    draw_info.i_resolution = Common::MakeVec(display_info.width, display_info.height,
+                                             1.0f / display_info.width, 1.0f / display_info.height);
     draw_info.o_resolution = Common::MakeVec(h, w, 1.0f / h, 1.0f / w);
     draw_info.screen_id_l = screen_id;
 
@@ -805,8 +888,8 @@ void RendererVulkan::DrawSingleScreen(u32 screen_id, float x, float y, float w, 
 void RendererVulkan::DrawSingleScreenStereo(u32 screen_id_l, u32 screen_id_r, float x, float y,
                                             float w, float h,
                                             Layout::DisplayOrientation orientation) {
-    const ScreenInfo& screen_info_l = screen_infos[screen_id_l];
-    const auto& texcoords = screen_info_l.texcoords;
+    const DisplayInfo& display_info = display_infos[screen_id_l];
+    const auto& texcoords = display_info.texcoords;
 
     std::array<ScreenRectVertex, 4> vertices;
     switch (orientation) {
@@ -854,12 +937,8 @@ void RendererVulkan::DrawSingleScreenStereo(u32 screen_id_l, u32 screen_id_r, fl
     std::memcpy(data, vertices.data(), size);
     vertex_buffer.Commit(size);
 
-    const u32 scale_factor = GetResolutionScaleFactor();
-    draw_info.i_resolution =
-        Common::MakeVec(static_cast<f32>(screen_info_l.texture.width * scale_factor),
-                        static_cast<f32>(screen_info_l.texture.height * scale_factor),
-                        1.0f / static_cast<f32>(screen_info_l.texture.width * scale_factor),
-                        1.0f / static_cast<f32>(screen_info_l.texture.height * scale_factor));
+    draw_info.i_resolution = Common::MakeVec(display_info.width, display_info.height,
+                                             1.0f / display_info.width, 1.0f / display_info.height);
     draw_info.o_resolution = Common::MakeVec(h, w, 1.0f / h, 1.0f / w);
     draw_info.screen_id_l = screen_id_l;
     draw_info.screen_id_r = screen_id_r;
@@ -1038,6 +1117,15 @@ void RendererVulkan::DrawScreens(Frame* frame, const Layout::FramebufferLayout& 
 
     if (layout.additional_screen_enabled) {
         const auto& additional_screen = layout.additional_screen;
+        if (screen_upscaler) {
+            // This one has its own size
+            display_infos = additional_display_infos;
+            scheduler.Record(
+                [this, present_set = CommitPresentSet(display_infos)](vk::CommandBuffer cmdbuf) {
+                    cmdbuf.bindDescriptorSets(vk::PipelineBindPoint::eGraphics,
+                                              *present_pipeline_layout, 0, present_set, {});
+                });
+        }
         if (!layout.additional_screen_is_bottom) {
             DrawTopScreen(layout, additional_screen);
         } else {
@@ -1109,6 +1197,15 @@ void RendererVulkan::DrawCursor(const Layout::FramebufferLayout& layout) {
         cmdbuf.draw(12, 1, first_vertex, 0);
     });
 }
+
+#ifndef HAVE_LIBRETRO
+void RendererVulkan::WaitForLowLatency() {
+    // Only the frames that are presented have to be known
+    if (std::exchange(main_window_presented, false)) {
+        main_present_window.WaitForLowLatency();
+    }
+}
+#endif
 
 void RendererVulkan::SwapBuffers() {
     system.perf_stats->StartSwap();

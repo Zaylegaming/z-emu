@@ -97,6 +97,8 @@ add_library(video_core STATIC EXCLUDE_FROM_ALL
     texture/etc1.h
     texture/texture_decode.cpp
     texture/texture_decode.h
+    screen_upscaling.cpp
+    screen_upscaling.h
     utils.h
     video_core.cpp
     video_core.h
@@ -138,6 +140,8 @@ if (ENABLE_OPENGL)
         renderer_opengl/gl_rasterizer_cache.cpp
         renderer_opengl/gl_resource_manager.cpp
         renderer_opengl/gl_resource_manager.h
+        renderer_opengl/gl_screen_upscaler.cpp
+        renderer_opengl/gl_screen_upscaler.h
         renderer_opengl/gl_shader_disk_cache.cpp
         renderer_opengl/gl_shader_disk_cache.h
         renderer_opengl/gl_shader_manager.cpp
@@ -175,6 +179,8 @@ if (ENABLE_VULKAN)
         renderer_vulkan/vk_descriptor_update_queue.h
         renderer_vulkan/vk_graphics_pipeline.cpp
         renderer_vulkan/vk_graphics_pipeline.h
+        $<$<NOT:$<BOOL:${ENABLE_LIBRETRO}>>:renderer_vulkan/vk_low_latency.cpp>
+        $<$<NOT:$<BOOL:${ENABLE_LIBRETRO}>>:renderer_vulkan/vk_low_latency.h>
         renderer_vulkan/vk_master_semaphore.cpp
         renderer_vulkan/vk_master_semaphore.h
         renderer_vulkan/vk_memory_util.cpp
@@ -196,6 +202,8 @@ if (ENABLE_VULKAN)
         $<$<NOT:$<BOOL:${ENABLE_LIBRETRO}>>:renderer_vulkan/vk_present_window.h>
         renderer_vulkan/vk_render_manager.cpp
         renderer_vulkan/vk_render_manager.h
+        renderer_vulkan/vk_screen_upscaler.cpp
+        renderer_vulkan/vk_screen_upscaler.h
         renderer_vulkan/vk_shader_disk_cache.cpp
         renderer_vulkan/vk_shader_disk_cache.h
         renderer_vulkan/vk_shader_util.cpp
