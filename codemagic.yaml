@@ -21,7 +21,8 @@ workflows:
         script: |
           git submodule update --init --recursive
           brew install ccache ninja xcodegen
-      - name: Build for devices
+      - &device
+        name: Build for devices
         ignore_failure: true
         script: |
           set -o pipefail
@@ -43,10 +44,16 @@ workflows:
               | tee logs/check.log
       - &logs
         name: Pack the logs
-        script: zip -qr logs.zip logs check
+        script: mkdir -p check && zip -qr logs.zip logs check
     artifacts:
       - artifacts/*
       - logs.zip
+
+  # Only the app for iPhone and iPad, without the check.
+  ios-device:
+    <<: *ios
+    name: iOS app
+    scripts: [*dependencies, *device, *logs]
 
   # Shorter, for changes that only matter in the simulator.
   ios-check:
