@@ -210,7 +210,10 @@ def main():
     shell("mkdir -p /sdcard/AAA-Data /sdcard/AAA-Games")
     for game in GAMES:
         adb("push", str(programs / game), "/sdcard/AAA-Games/")
-    shell("settings put system accelerometer_rotation 0; svc power stayon true")
+    shell("settings put system accelerometer_rotation 0")
+    shell("svc power stayon true", check=False)
+    # Android explains the full screen the first time, over the game.
+    shell("settings put secure immersive_mode_confirmations confirmed")
     for animation in ("window_animation", "transition_animation", "animator_duration"):
         shell(f"settings put global {animation}_scale 0")
     first_start()
