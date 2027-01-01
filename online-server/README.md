@@ -14,13 +14,17 @@ addresses, a relay (TURN) passes the data on.
 
 ## Put it online
 
-With a Cloudflare account, either:
+With a Cloudflare account, do one of these:
 
 - open <https://deploy.workers.cloudflare.com/?url=https://github.com/Zaylegaming/z-emu/tree/main/online-server> and
   follow the steps, or
+- connect your fork of this repository to a Worker named `z-emu`, with `online-server` as its root directory (Settings,
+  Build). Every change of the branch then puts the service online again, unless the build watch paths only hold
+  `online-server/*`, or
 - run `npm install` and `npx wrangler deploy` in this folder.
 
-The address of the service is then `https://z-emu-online.<your subdomain>.workers.dev`. Opening it in a browser shows
+The address of the service is then `https://z-emu.<your subdomain>.workers.dev`. Players can see it, and Cloudflare may
+have put your name in the subdomain: it can be changed on the page Workers & Pages. Opening it in a browser shows
 whether it works. To build a Z Emu that uses it, give CMake `-DONLINE_SERVICE_URL=https://...`. Players can also write
 another address in the network settings, as the web service.
 
