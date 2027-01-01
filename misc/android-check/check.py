@@ -71,10 +71,11 @@ def colours(png):
 def nodes():
     """The elements on the screen: text, resource name, and centre."""
     for _ in range(4):
-        shell("rm -f /sdcard/ui.xml", check=False)
+        shell("rm -f /data/local/tmp/ui.xml", check=False)
         try:
-            shell("uiautomator dump /sdcard/ui.xml", check=False, timeout=40)
-            root = ET.fromstring(shell("cat /sdcard/ui.xml"))
+            # It must end in the phone too: two of them cannot run at the same time.
+            shell("timeout 25 uiautomator dump /data/local/tmp/ui.xml", check=False, timeout=40)
+            root = ET.fromstring(shell("cat /data/local/tmp/ui.xml"))
         except (RuntimeError, ET.ParseError, subprocess.TimeoutExpired):
             time.sleep(1)
             continue
@@ -117,15 +118,15 @@ def alive():
     return bool(shell(f"pidof {APP}", check=False).strip())
 
 
-def choose_folder(name):
-    """Uses the folder picker of Android."""
+def choose_folder(name, inside=False):
+    """Uses the folder picker of Android. It opens in the last folder that was used."""
     time.sleep(5)
-    if not find(name, 15):
-        # It opens in the last folder that was used: go back to the storage of the phone.
-        device = shell("getprop ro.product.model").strip()
-        if not tap(device, 8, optional=True):
-            tap("Show roots")
-            tap(device)
+    device = shell("getprop ro.product.model").strip()
+    if inside:
+        tap(device)  # The storage of the phone, in the path at the top.
+    elif not find(name, 60):
+        tap("Show roots")
+        tap(device)
     tap(name)
     tap("Use this folder")
     tap("Allow")
@@ -147,7 +148,7 @@ def first_start():
     tap("OK")
     time.sleep(4)
     tap("Applications")
-    choose_folder("AAA-Games")
+    choose_folder("AAA-Games", inside=True)
     picture("folders-done")
     tap("Next")
     tap("Continue")
@@ -195,14 +196,20 @@ def play(number, game):
 
 
 def main():
+    if shell("getprop ro.boot.qemu").strip() != "1":
+        raise RuntimeError("This empties the storage of the phone: only for an emulator")
     say(shell("getprop ro.build.version.release; getprop ro.product.cpu.abilist").replace("\n", " "))
     adb("uninstall", APP, check=False)
     adb("install", "--abi", abi, "-g", apk, timeout=300)
     shell(f"appops set {APP} MANAGE_EXTERNAL_STORAGE allow")
-    shell("rm -rf /sdcard/AAA-Data /sdcard/AAA-Games; mkdir -p /sdcard/AAA-Data /sdcard/AAA-Games")
+    # The tool that lists the screen stops on a picker with many folders.
+    shell("rm -rf /sdcard/*", check=False)
+    shell("mkdir -p /sdcard/AAA-Data /sdcard/AAA-Games")
     for game in GAMES:
         adb("push", str(programs / game), "/sdcard/AAA-Games/")
     shell("settings put system accelerometer_rotation 0; svc power stayon true")
+    for animation in ("window_animation", "transition_animation", "animator_duration"):
+        shell(f"settings put global {animation}_scale 0")
     adb("logcat", "-c", check=False)
     first_start()
     found = texts()
