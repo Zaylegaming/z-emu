@@ -14,6 +14,7 @@ Z Emu started on 30 December 2026 from Azahar commit `ab42e9699edc0702d3b78ade53
 
 - Titles of 4 GiB and more are supported.
 - Game Boy Advance games (`.gba`) and Nintendo DS games (`.nds`) run in the same application, see below.
+- Each game has its own save, even when two games have the same name or the same title ID, see below.
 - The screens can be scaled up with AMD FSR 1.0 or NVIDIA Image Scaling, and the latency can be reduced with
   NVIDIA Reflex or AMD Anti-Lag, see below.
 - The application, its files and its data directory are called Z Emu. Data from Azahar, Citra or Lime3DS can be
@@ -28,10 +29,24 @@ They are in the game list with the ones of the 3DS, and use the same controls. N
 - **Controls**: the Circle Pad also works as the +Control Pad. In DS games, ZL blows into the microphone and holding ZR
   keeps the console closed.
 - **Saves** are in the `gba_nds_saves` folder of the user data, in the `.sav` format that other emulators use. When a
-  game starts for the first time, a `.sav` file with the same name next to the game is copied there.
+  game starts for the first time, a `.sav` file with the same name next to the game is copied there. The name of a save
+  ends with an ID that depends on the content of the game.
 - **BIOS** files of your own console are used if they are in the `sysdata` folder: `gba_bios.bin`, `bios7.bin` and
   `bios9.bin`. DS games that are still encrypted need the last two.
 - **Not supported**: games that only run on the DSi, wireless play, and cheats in these games.
+
+## Saves
+
+Games are told apart by their content, so a modified game does not share the save of the original. A game keeps its save
+when its file is moved or renamed. Two identical copies of a game are the same game.
+
+- When a game without a save starts, and there are saves of games with the same name or the same title ID, Z Emu asks
+  whether to start with one of them or with a new game. To get the question again, delete the save of the game: its
+  file on the GBA and the DS, or its folder with the content ID on the 3DS.
+- On the 3DS, one game per title ID uses the usual folders of the SD card. The others have their saves in the
+  `Z Emu/saves` folder of the SD card, by title ID and content ID. This includes the extra data.
+- Save states are separate too.
+- Updates, DLC, cheats, mods and the settings of a game are still shared by all games with the same title ID.
 
 ## NVIDIA and AMD technologies
 

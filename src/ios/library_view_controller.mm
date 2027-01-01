@@ -48,6 +48,36 @@ bool IsTemporary(NSURL* url) {
     return false;
 }
 
+/// @param save Nothing for an empty save.
+NSString* GetSaveTitle(const std::optional<Core::SaveSource>& save) {
+    if (!save) {
+        return Localized(@"Nouvelle partie", @"New game");
+    }
+    NSString* title = nil;
+    switch (save->type) {
+    case Core::SaveSource::Type::Shared:
+        title = Localized(@"Reprendre la sauvegarde existante", @"Continue with the existing save");
+        break;
+    case Core::SaveSource::Type::OtherGame:
+        title = [NSString stringWithFormat:Localized(@"Copier la sauvegarde de l'autre jeu « %@ »",
+                                                     @"Copy the save of the other game “%@”"),
+                                           ToNSString(save->game_name)];
+        break;
+    case Core::SaveSource::Type::NextToGame:
+        title = Localized(@"Copier le fichier .sav placé à côté du jeu",
+                          @"Copy the .sav file next to the game");
+        break;
+    }
+    if (save->time == 0) {
+        return title;
+    }
+    NSDate* date = [NSDate dateWithTimeIntervalSince1970:static_cast<NSTimeInterval>(save->time)];
+    NSString* time = [NSDateFormatter localizedStringFromDate:date
+                                                    dateStyle:NSDateFormatterShortStyle
+                                                    timeStyle:NSDateFormatterShortStyle];
+    return [NSString stringWithFormat:@"%@ (%@)", title, time];
+}
+
 enum Section : NSInteger {
     InstallableSection,
     GameSection,
@@ -66,6 +96,7 @@ enum Section : NSInteger {
     UIView* _emptyView;
     dispatch_queue_t _queue;
     BOOL _loaded;
+    BOOL _isPreparing;
 }
 
 - (void)viewDidLoad {
@@ -166,6 +197,74 @@ enum Section : NSInteger {
 }
 
 - (void)play:(const IOSFrontend::GameInfo&)game {
+    if (_isPreparing) {
+        return;
+    }
+    _isPreparing = YES;
+    const IOSFrontend::GameInfo copy = game;
+    const std::vector<IOSFrontend::GameInfo> games = _games;
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+      const std::vector<Core::SaveSource> saves = IOSFrontend::GetSavesToChoose(copy, games);
+      dispatch_async(dispatch_get_main_queue(), ^{
+        self->_isPreparing = NO;
+        if (saves.empty()) {
+            [self start:copy];
+        } else {
+            [self askForSave:saves of:copy];
+        }
+      });
+    });
+}
+
+- (void)askForSave:(const std::vector<Core::SaveSource>&)saves
+                of:(const IOSFrontend::GameInfo&)game {
+    NSString* text = [NSString
+        stringWithFormat:Localized(@"Chaque jeu a sa propre sauvegarde, même si deux jeux ont le "
+                                   @"même nom.\n\n« %@ » n'a pas encore la sienne. Avec quoi "
+                                   @"doit-il commencer ?",
+                                   @"Each game has its own save, even when two games have the "
+                                   @"same name.\n\n“%@” has no save of its own yet. What should "
+                                   @"it start with?"),
+                         ToNSString(game.path).lastPathComponent];
+    UIAlertController* sheet = [UIAlertController
+        alertControllerWithTitle:Localized(@"Choisir une sauvegarde", @"Choose a Save")
+                         message:text
+                  preferredStyle:UIAlertControllerStyleActionSheet];
+    const IOSFrontend::GameInfo copy = game;
+    for (std::size_t i = 0; i <= saves.size(); ++i) {
+        const auto choice = i < saves.size() ? std::make_optional(saves[i]) : std::nullopt;
+        [sheet addAction:[UIAlertAction actionWithTitle:GetSaveTitle(choice)
+                                                  style:UIAlertActionStyleDefault
+                                                handler:^(UIAlertAction*) {
+                                                  [self start:copy withSave:choice];
+                                                }]];
+    }
+    [sheet addAction:[UIAlertAction actionWithTitle:Localized(@"Annuler", @"Cancel")
+                                              style:UIAlertActionStyleCancel
+                                            handler:nil]];
+    // An iPad shows it next to something.
+    sheet.popoverPresentationController.sourceView = self.view;
+    sheet.popoverPresentationController.sourceRect =
+        CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 0, 0);
+    sheet.popoverPresentationController.permittedArrowDirections = 0;
+    [self presentViewController:sheet animated:YES completion:nil];
+}
+
+- (void)start:(const IOSFrontend::GameInfo&)game
+     withSave:(const std::optional<Core::SaveSource>&)save {
+    if (IOSFrontend::ChooseSave(game.path, save)) {
+        [self start:game];
+        return;
+    }
+    ShowMessage(self, ToNSString(game.title),
+                Localized(@"La sauvegarde de ce jeu n'a pas pu être créée. Vérifie qu'il reste "
+                          @"assez de place.",
+                          @"The save for this game could not be created. Please check that there "
+                          @"is enough space."),
+                nil);
+}
+
+- (void)start:(const IOSFrontend::GameInfo&)game {
     GameViewController* controller =
         [[GameViewController alloc] initWithPath:game.path title:ToNSString(game.title)];
     controller.modalPresentationStyle = UIModalPresentationFullScreen;

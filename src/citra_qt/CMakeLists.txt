@@ -173,6 +173,8 @@ add_library(citra_qt STATIC EXCLUDE_FROM_ALL
     precompiled_headers.h
     qt_image_interface.cpp
     qt_image_interface.h
+    save_dialog.cpp
+    save_dialog.h
     setting_qkeys.h
     uisettings.cpp
     uisettings.h

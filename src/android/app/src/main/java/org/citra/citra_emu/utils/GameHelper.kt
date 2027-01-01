@@ -11,6 +11,7 @@ import android.net.Uri
 import androidx.core.net.toUri
 import androidx.core.os.BundleCompat
 import androidx.preference.PreferenceManager
+import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import org.citra.citra_emu.CitraApplication
@@ -54,6 +55,28 @@ object GameHelper {
 
         cachedGameList = games.toMutableList()
         return games.toList()
+    }
+
+    /** Whether the library has another game with the same title ID or the same file name. */
+    fun hasSimilarGame(game: Game): Boolean {
+        val path = Uri.decode(game.path)
+        val name = game.filename.substringBeforeLast('.')
+        return PreferenceManager.getDefaultSharedPreferences(CitraApplication.appContext)
+            .getStringSet(KEY_GAMES, emptySet())!!
+            .mapNotNull {
+                try {
+                    Json.decodeFromString<Game>(it)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+            // A shortcut gives the whole path of an installed game. The library has its end.
+            .any {
+                !path.endsWith(Uri.decode(it.path)) && (
+                    it.titleId == game.titleId ||
+                        it.filename.substringBeforeLast('.').equals(name, ignoreCase = true)
+                    )
+            }
     }
 
     private fun addGamesRecursive(

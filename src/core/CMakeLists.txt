@@ -126,6 +126,8 @@ add_library(citra_core STATIC EXCLUDE_FROM_ALL
     frontend/image_interface.cpp
     frontend/image_interface.h
     frontend/input.h
+    game_save.cpp
+    game_save.h
     hle/applets/applet.cpp
     hle/applets/applet.h
     hle/applets/erreula.cpp
@@ -517,6 +519,8 @@ if (ENABLE_HANDHELD)
     target_sources(citra_core PRIVATE
         handheld/icon.cpp
         handheld/icon.h
+        handheld/save.cpp
+        handheld/save.h
         handheld/session.cpp
         handheld/session.h
         loader/handheld.cpp

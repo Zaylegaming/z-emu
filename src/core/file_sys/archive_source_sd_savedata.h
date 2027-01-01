@@ -33,6 +33,15 @@ public:
                                                Service::FS::ArchiveIdCode archive_id,
                                                const Path& path) const;
 
+    /**
+     * Makes one program use another folder than the usual one.
+     * @param path The folder, which contains the same as the usual `<title ID>/data/` one.
+     */
+    void SetDataFolder(u64 program_id, const std::string& path) {
+        redirected_program_id = program_id;
+        redirected_data_folder = path;
+    }
+
     static std::string GetSaveDataPathFor(const std::string& mount_point, u64 program_id);
 
     void RegisterArtic(std::shared_ptr<Network::ArticBase::Client>& client) {
@@ -44,7 +53,12 @@ public:
     }
 
 private:
+    /// Returns the folder that contains the save data of a program and its metadata.
+    std::string GetDataFolder(u64 program_id) const;
+
     std::string mount_point;
+    u64 redirected_program_id{};
+    std::string redirected_data_folder;
     std::shared_ptr<Network::ArticBase::Client> artic_client = nullptr;
 
     ArchiveSource_SDSaveData() = default;
@@ -52,6 +66,8 @@ private:
     void serialize(Archive& ar, const unsigned int) {
         ar& boost::serialization::base_object<ArticCacheProvider>(*this);
         ar & mount_point;
+        ar & redirected_program_id;
+        ar & redirected_data_folder;
     }
     friend class boost::serialization::access;
 };

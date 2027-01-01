@@ -210,8 +210,12 @@ bool DeleteDirRecursively(const std::string& directory, unsigned int recursion =
 // Returns the current directory
 [[nodiscard]] std::optional<std::string> GetCurrentDir();
 
-// Create directory and copy contents (does not overwrite existing files)
-void CopyDir(const std::string& source_path, const std::string& dest_path);
+// Create directory and copy contents (does not overwrite existing files), returns true on success.
+// There is nothing to copy when the source does not exist, so this is a success too.
+bool CopyDir(const std::string& source_path, const std::string& dest_path);
+
+// Returns when a file was last written, in seconds since 1970, or 0 if this is unknown
+[[nodiscard]] u64 GetModificationTime(const std::string& filename);
 
 // Set the current directory to given directory
 bool SetCurrentDir(const std::string& directory);

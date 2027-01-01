@@ -457,6 +457,20 @@ void ArchiveManager::RegisterSelfNCCH(Loader::AppLoader& app_loader) {
     factory->Register(app_loader);
 }
 
+void ArchiveManager::SetSaveFolder(u64 program_id, const std::string& folder) {
+    sd_savedata_source->SetDataFolder(program_id, folder + "data/");
+    for (const auto id_code : {ArchiveIdCode::ExtSaveData, ArchiveIdCode::BossExtSaveData}) {
+        static_cast<FileSys::ArchiveFactory_ExtSaveData*>(id_code_map.at(id_code).get())
+            ->SetMountPoint(folder + "extdata/");
+    }
+}
+
+std::string ArchiveManager::GetExtDataFolder() const {
+    return static_cast<const FileSys::ArchiveFactory_ExtSaveData*>(
+               id_code_map.at(ArchiveIdCode::ExtSaveData).get())
+        ->GetMountPoint();
+}
+
 void ArchiveManager::RegisterArticSaveDataSource(
     std::shared_ptr<Network::ArticBase::Client>& client) {
     if (!sd_savedata_source.get()) {

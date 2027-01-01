@@ -185,10 +185,12 @@ System::ResultStatus System::RunLoop(bool tight_loop) {
             return ResultStatus::ErrorSavestate;
         }
         u64 title_id{};
+        u64 save_state_id{};
         if (app_loader) {
             app_loader->ReadProgramId(title_id);
+            save_state_id = app_loader->GetSaveStateId();
         }
-        auto info = GetSaveStateInfo(title_id, movie.GetCurrentMovieID(), param);
+        auto info = GetSaveStateInfo(title_id, save_state_id, movie.GetCurrentMovieID(), param);
         if (info.slot == std::numeric_limits<u32>::max()) {
             // Should not happen
             status_details = "Failed to load savestate";

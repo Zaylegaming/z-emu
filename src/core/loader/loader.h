@@ -17,8 +17,9 @@
 #include "core/hle/kernel/kernel.h"
 
 namespace Core {
+class GameSave;
 class HandheldSession;
-}
+} // namespace Core
 
 namespace Kernel {
 struct AddressMapping;
@@ -328,6 +329,21 @@ public:
 
     virtual void LoadBundle() {}
 
+    /**
+     * Returns the save of the application, or null when it only can use the one that all
+     * applications with its title ID share.
+     */
+    virtual std::unique_ptr<Core::GameSave> GetSave();
+
+    /**
+     * Returns what tells the save states of the application apart from the ones of the other
+     * applications with its title ID, or 0 for the application that has the usual names for them.
+     * The application must be loaded.
+     */
+    virtual u64 GetSaveStateId() const {
+        return 0;
+    }
+
 #ifdef ENABLE_HANDHELD
     /**
      * Returns what runs the application instead of the processors of the 3DS, after a successful
@@ -349,6 +365,13 @@ protected:
  * @return best loader for this file
  */
 std::unique_ptr<AppLoader> GetLoader(const std::string& filename);
+
+/**
+ * Returns a path that has the folder and the name of a file as the user knows them. The addresses
+ * of documents on Android are decoded.
+ * @return The path, or nothing if it is unknown.
+ */
+std::string GetReadablePath(const std::string& path);
 
 /**
  * Get file information for the given file path (see LoaderFileInfo).

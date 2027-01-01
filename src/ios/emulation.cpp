@@ -361,6 +361,7 @@ Core::System::ResultStatus Emulation::RunUntilStopped(const std::stop_token& sto
         details = system.GetStatusDetails();
         return result;
     }
+    current_save_state_id = system.GetAppLoader().GetSaveStateId();
 
     system.GPU().ApplyPerProgramSettings(program_id);
     std::atomic<bool> stop_loading{false};
@@ -537,7 +538,7 @@ void Emulation::LoadState(u32 slot) {
 
 std::vector<u64> Emulation::GetSaveStateTimes() {
     std::vector<u64> times(Core::SaveStateSlotCount);
-    for (const auto& state : Core::ListSaveStates(current_program_id, 0)) {
+    for (const auto& state : Core::ListSaveStates(current_program_id, current_save_state_id, 0)) {
         if (state.slot < times.size()) {
             times[state.slot] = state.time;
         }
@@ -596,6 +597,32 @@ std::vector<GameInfo> ListGames(const std::string& directory) {
         return Common::ToLower(a.title) < Common::ToLower(b.title);
     });
     return games;
+}
+
+std::vector<Core::SaveSource> GetSavesToChoose(const GameInfo& game,
+                                               const std::vector<GameInfo>& games) {
+    const auto loader = Loader::GetLoader(game.path);
+    const auto save = loader ? loader->GetSave() : nullptr;
+    if (!save) {
+        return {};
+    }
+    auto sources = save->GetSources();
+    if (sources.size() == 1 && sources[0].type == Core::SaveSource::Type::Shared &&
+        std::none_of(games.begin(), games.end(), [&game](const GameInfo& other) {
+            return other.path != game.path && (other.program_id == game.program_id ||
+                                               Common::ToLower(GetFileName(other.path)) ==
+                                                   Common::ToLower(GetFileName(game.path)));
+        })) {
+        // The save is from before games were told apart, and can only be the one of this game.
+        return {};
+    }
+    return sources;
+}
+
+bool ChooseSave(const std::string& path, const std::optional<Core::SaveSource>& source) {
+    const auto loader = Loader::GetLoader(path);
+    const auto save = loader ? loader->GetSave() : nullptr;
+    return save && (source ? save->StartWith(*source) : save->StartEmpty());
 }
 
 bool IsInstallable(const std::string& path) {

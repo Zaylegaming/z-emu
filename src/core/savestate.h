@@ -24,8 +24,9 @@ struct SaveStateInfo {
 
 constexpr u32 SaveStateSlotCount = 11; // Maximum count of savestate slots
 
-std::vector<SaveStateInfo> ListSaveStates(u64 program_id, u64 movie_id);
+/// @param save_state_id See Loader::AppLoader::GetSaveStateId.
+std::vector<SaveStateInfo> ListSaveStates(u64 program_id, u64 save_state_id, u64 movie_id);
 
-SaveStateInfo GetSaveStateInfo(u64 program_id, u64 movie_id, u32 slot);
+SaveStateInfo GetSaveStateInfo(u64 program_id, u64 save_state_id, u64 movie_id, u32 slot);
 
 } // namespace Core

@@ -81,6 +81,7 @@
 #include "citra_qt/multiplayer/state.h"
 #include "citra_qt/qt_image_interface.h"
 #include "citra_qt/qt_swizzle.h"
+#include "citra_qt/save_dialog.h"
 #include "citra_qt/uisettings.h"
 #include "common/play_time_manager.h"
 #ifdef ENABLE_QT_UPDATE_CHECKER
@@ -109,9 +110,8 @@
 #include "core/arm/exception_handler.h"
 #include "core/core.h"
 #include "core/dumping/backend.h"
-#include "core/file_sys/archive_extsavedata.h"
-#include "core/file_sys/archive_source_sd_savedata.h"
 #include "core/frontend/applets/default_applets.h"
+#include "core/game_save.h"
 #include "core/hle/service/am/am.h"
 #include "core/hle/service/fs/archive.h"
 #include "core/hle/service/nfc/nfc.h"
@@ -1607,6 +1607,37 @@ bool GMainWindow::LoadROM(const QString& filename) {
     return true;
 }
 
+bool GMainWindow::ChooseSave(Loader::AppLoader& loader, const QString& filename) {
+    const auto save = loader.GetSave();
+    if (!save) {
+        return true;
+    }
+    auto sources = save->GetSources();
+    if (sources.empty()) {
+        return true;
+    }
+    u64 title_id{0};
+    loader.ReadProgramId(title_id);
+    if (sources.size() == 1 && sources[0].type == Core::SaveSource::Type::Shared &&
+        !game_list->HasSimilarGame(filename, title_id)) {
+        // The save is from before games were told apart, and can only be the one of this game.
+        return true;
+    }
+
+    SaveDialog dialog(this, QFileInfo(filename).fileName(), std::move(sources));
+    if (dialog.exec() != QDialog::Accepted) {
+        return false;
+    }
+    const auto source = dialog.GetSource();
+    if (source ? save->StartWith(*source) : save->StartEmpty()) {
+        return true;
+    }
+    QMessageBox::critical(this, tr("Save Error"),
+                          tr("The save for this game could not be created. Please check that there "
+                             "is enough space on the disk."));
+    return false;
+}
+
 void GMainWindow::BootGame(const QString& filename) {
     if (emu_thread) {
         ShutdownGame();
@@ -1644,6 +1675,10 @@ void GMainWindow::BootGame(const QString& filename) {
 
     const std::string path = filename.toStdString();
     auto loader = Loader::GetLoader(path);
+
+    if (loader && !ChooseSave(*loader, filename)) {
+        return;
+    }
 
     u64 title_id{0};
     Loader::ResultStatus res =
@@ -1939,7 +1974,8 @@ void GMainWindow::UpdateSaveStates() {
     if (system.GetAppLoader().ReadProgramId(title_id) != Loader::ResultStatus::Success) {
         return;
     }
-    auto savestates = Core::ListSaveStates(title_id, movie.GetCurrentMovieID());
+    auto savestates = Core::ListSaveStates(title_id, system.GetAppLoader().GetSaveStateId(),
+                                           movie.GetCurrentMovieID());
     for (u32 i = 0; i < Core::SaveStateSlotCount; ++i) {
         actions_load_state[i]->setEnabled(false);
         if (i == 0) {
@@ -2005,18 +2041,6 @@ void GMainWindow::OnGameListOpenFolder(u64 data_id, GameListOpenTarget target) {
     std::string open_target;
 
     switch (target) {
-    case GameListOpenTarget::SAVE_DATA: {
-        open_target = "Save Data";
-        std::string sdmc_dir = FileUtil::GetUserPath(FileUtil::UserPath::SDMCDir);
-        path = FileSys::ArchiveSource_SDSaveData::GetSaveDataPathFor(sdmc_dir, data_id);
-        break;
-    }
-    case GameListOpenTarget::EXT_DATA: {
-        open_target = "Extra Data";
-        std::string sdmc_dir = FileUtil::GetUserPath(FileUtil::UserPath::SDMCDir);
-        path = FileSys::GetExtDataPathFromId(sdmc_dir, data_id);
-        break;
-    }
     case GameListOpenTarget::APPLICATION: {
         open_target = "Application";
         auto media_type = Service::AM::GetTitleMediaType(data_id);

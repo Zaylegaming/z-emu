@@ -12,6 +12,7 @@
 #include "common/swap.h"
 #include "core/core.h"
 #include "core/handheld/icon.h"
+#include "core/handheld/save.h"
 #include "core/handheld/session.h"
 #include "core/hle/kernel/process.h"
 #include "core/hle/kernel/resource_limit.h"
@@ -33,6 +34,9 @@ constexpr u64 NdsTitleIdHigh = 0x004E4453; // "NDS"
 
 /// How much is read at each end of a file to tell games apart.
 constexpr std::size_t FingerprintSize = 64 * 1024;
+
+/// How much is read at once to go through a whole file.
+constexpr std::size_t HashBlockSize = 1024 * 1024;
 
 /// The parts of the header of a GBA game that are the same in all games.
 struct GbaHeader {
@@ -93,31 +97,12 @@ bool ReadAt(FileUtil::IOFileBase& file, u64 offset, T& out, std::size_t needed_s
 }
 
 /// Returns the name of a file without its folder and its extension.
-std::string GetName(const std::string& path) {
-    std::string decoded;
-    if (path.starts_with("content://")) {
-        // The address of a document on Android. Its last part is the whole path of the document.
-        for (std::size_t i = 0; i < path.size(); i++) {
-            u32 code{};
-            if (path[i] == '%' && i + 2 < path.size() &&
-                std::sscanf(path.c_str() + i + 1, "%2x", &code) == 1) {
-                decoded += static_cast<char>(code);
-                i += 2;
-            } else {
-                decoded += path[i];
-            }
-        }
-        if (const auto root_end = decoded.rfind(':'); root_end != std::string::npos) {
-            decoded = "/" + decoded.substr(root_end + 1);
-        }
-    } else {
-        decoded = path;
+std::string GetName(std::string path) {
 #ifdef _WIN32
-        std::replace(decoded.begin(), decoded.end(), '\\', '/');
+    std::replace(path.begin(), path.end(), '\\', '/');
 #endif
-    }
     std::string name;
-    Common::SplitPath(decoded, nullptr, &name, nullptr);
+    Common::SplitPath(path, nullptr, &name, nullptr);
     return name;
 }
 
@@ -152,7 +137,7 @@ void SetTitle(SMDH::Title& out, const std::array<char16_t, 0x80>& text) {
 AppLoader_Handheld::AppLoader_Handheld(Core::System& system_, FileUtil::IOFile&& file,
                                        FileType filetype_, const std::string& filepath_)
     : AppLoader(system_, std::move(file)), filetype{filetype_}, filepath{filepath_},
-      name{GetName(filepath_)} {}
+      name{GetName(GetReadablePath(filepath_))} {}
 
 AppLoader_Handheld::~AppLoader_Handheld() = default;
 
@@ -192,7 +177,7 @@ ResultStatus AppLoader_Handheld::Load(std::shared_ptr<Kernel::Process>& process)
     Handheld::LoadResult result{};
     session = Core::HandheldSession::Create(
         system, filetype == FileType::GBA ? Handheld::Console::GBA : Handheld::Console::NDS,
-        std::move(rom), filepath, name, result);
+        std::move(rom), GetHandheldSave()->Open(), result);
     switch (result) {
     case Handheld::LoadResult::Success:
         break;
@@ -217,6 +202,31 @@ ResultStatus AppLoader_Handheld::Load(std::shared_ptr<Kernel::Process>& process)
     return ResultStatus::Success;
 }
 
+std::unique_ptr<Core::HandheldSave> AppLoader_Handheld::GetHandheldSave() {
+    return std::make_unique<Core::HandheldSave>(filetype == FileType::GBA ? Handheld::Console::GBA
+                                                                          : Handheld::Console::NDS,
+                                                filepath, name, GetContentId());
+}
+
+std::unique_ptr<Core::GameSave> AppLoader_Handheld::GetSave() {
+    return GetHandheldSave();
+}
+
+u64 AppLoader_Handheld::GetContentId() {
+    if (!content_id) {
+        // Many modified games have the size of the original, and are the same at both ends. Only
+        // the whole file tells them apart.
+        std::vector<u8> block(HashBlockSize);
+        std::vector<u64> hashes;
+        file->Seek(0, SEEK_SET);
+        while (const std::size_t size = file->ReadBytes(block.data(), block.size())) {
+            hashes.push_back(Common::ComputeHash64(block.data(), size));
+        }
+        content_id = Common::ComputeHash64(hashes.data(), hashes.size() * sizeof(u64));
+    }
+    return *content_id;
+}
+
 std::unique_ptr<Core::HandheldSession> AppLoader_Handheld::TakeHandheldSession() {
     return std::move(session);
 }
@@ -228,7 +238,8 @@ ResultStatus AppLoader_Handheld::ReadIcon(std::vector<u8>& buffer, bool prefer_u
     smdh.region_lockout = 0x7FFFFFFF;
     smdh.flags.visible.Assign(1);
 
-    const std::u16string file_name = Common::UTF8ToUTF16(name);
+    const std::u16string file_name =
+        Common::UTF8ToUTF16(name.empty() ? GetFileTypeString(filetype) : name);
     for (auto& title : smdh.titles) {
         SetTitle(title, file_name, {});
     }

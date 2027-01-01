@@ -37,8 +37,6 @@ class QToolButton;
 class QVBoxLayout;
 
 enum class GameListOpenTarget {
-    SAVE_DATA = 0,
-    EXT_DATA = 1,
     APPLICATION = 2,
     UPDATE_DATA = 3,
     TEXTURE_DUMP = 4,
@@ -86,6 +84,9 @@ public:
     QStandardItemModel* GetModel() const;
 
     QString FindGameByProgramID(u64 program_id, int role);
+
+    /// Whether the list has another game with the same title ID or the same file name.
+    bool HasSimilarGame(const QString& path, u64 program_id) const;
 
     void RefreshGameDirectory();
 

@@ -3,6 +3,7 @@
 // Refer to the LICENSE.txt file included.
 
 #include <algorithm>
+#include <cstdio>
 #include <memory>
 #include <string>
 #include "common/file_derived.h"
@@ -11,6 +12,7 @@
 #include "common/tar_file.h"
 #include "common/zstd_compression.h"
 #include "core/core.h"
+#include "core/game_save.h"
 #ifdef ENABLE_HANDHELD
 #include "core/handheld/session.h"
 #endif
@@ -174,6 +176,10 @@ static std::unique_ptr<AppLoader> GetFileLoader(Core::System& system, FileUtil::
     }
 }
 
+std::unique_ptr<Core::GameSave> AppLoader::GetSave() {
+    return nullptr;
+}
+
 #ifdef ENABLE_HANDHELD
 std::unique_ptr<Core::HandheldSession> AppLoader::TakeHandheldSession() {
     return nullptr;
@@ -213,6 +219,33 @@ std::unique_ptr<AppLoader> GetLoader(const std::string& filename) {
 
     auto& system = Core::System::GetInstance();
     return GetFileLoader(system, std::move(file), type, filename_filename, filename);
+}
+
+std::string GetReadablePath(const std::string& path) {
+    if (path.starts_with("fd://")) {
+        // A file that another application on Android opened. Only its number is known.
+        return {};
+    }
+    if (!path.starts_with("content://")) {
+        return path;
+    }
+
+    // The address of a document on Android. Its last part is the whole path of the document.
+    std::string decoded;
+    for (std::size_t i = 0; i < path.size(); i++) {
+        u32 code{};
+        if (path[i] == '%' && i + 2 < path.size() &&
+            std::sscanf(path.c_str() + i + 1, "%2x", &code) == 1) {
+            decoded += static_cast<char>(code);
+            i += 2;
+        } else {
+            decoded += path[i];
+        }
+    }
+    if (const auto root_end = decoded.rfind(':'); root_end != std::string::npos) {
+        decoded = "/" + decoded.substr(root_end + 1);
+    }
+    return decoded;
 }
 
 Loader::AppLoader::LoaderFileInfo GetLoaderFileInfo(const std::string& filepath) {

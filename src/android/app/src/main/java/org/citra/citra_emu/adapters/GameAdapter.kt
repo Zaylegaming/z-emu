@@ -263,20 +263,21 @@ class GameAdapter(
     private fun getGameDirectories(game: Game): GameDirectories {
         val basePath =
             "sdmc/Nintendo 3DS/00000000000000000000000000000000/00000000000000000000000000000000"
+        val saveFolders = NativeLibrary.getSaveFolders(game.path)
         return GameDirectories(
             gameDir = game.path.substringBeforeLast("/"),
-            saveDir =
-                basePath +
-                    "/title/${String.format(
-                        "%016x",
-                        game.titleId
-                    ).lowercase().substring(
-                        0,
-                        8
-                    )}/${String.format(
-                        "%016x",
-                        game.titleId
-                    ).lowercase().substring(8)}/data/00000001",
+            saveDir = saveFolders?.get(0)
+                ?: basePath +
+                "/title/${String.format(
+                    "%016x",
+                    game.titleId
+                ).lowercase().substring(
+                    0,
+                    8
+                )}/${String.format(
+                    "%016x",
+                    game.titleId
+                ).lowercase().substring(8)}/data/00000001",
             modsDir = "load/mods/${String.format("%016X", game.titleId)}",
             texturesDir = "load/textures/${String.format("%016X", game.titleId)}",
             appDir = game.path.substringBeforeLast("/").split("/").filter {
@@ -294,12 +295,12 @@ class GameAdapter(
                         "%016x",
                         game.titleId
                     ).lowercase().substring(8)}/content",
-            extraDir =
-                basePath +
-                    "/extdata/00000000/${String.format(
-                        "%016X",
-                        game.titleId
-                    ).substring(8, 14).padStart(8, '0')}"
+            extraDir = saveFolders?.get(1)
+                ?: basePath +
+                "/extdata/00000000/${String.format(
+                    "%016X",
+                    game.titleId
+                ).substring(8, 14).padStart(8, '0')}"
         )
     }
 
@@ -315,7 +316,7 @@ class GameAdapter(
                 R.id.game_context_open_dlc to dirs.dlcDir,
                 R.id.game_context_open_extra to dirs.extraDir
             ).forEach { (id, dir) ->
-                menu.findItem(id)?.isEnabled =
+                menu.findItem(id)?.isEnabled = dir.isNotEmpty() &&
                     CitraApplication.documentsTree.folderUriHelper(dir)?.let {
                         DocumentFile.fromTreeUri(view.context, it)?.exists()
                     } ?: false

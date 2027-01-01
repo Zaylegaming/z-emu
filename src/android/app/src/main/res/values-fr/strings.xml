@@ -1103,4 +1103,13 @@
     <string name="update_check_channel_stable">Stable</string>
     <string name="update_check_channel_prerelease">Préversion</string>
 
+    <!-- Choix de la sauvegarde d'un jeu -->
+    <string name="choose_save">Choisir une sauvegarde</string>
+    <string name="choose_save_message">Chaque jeu a sa propre sauvegarde, même si deux jeux ont le même nom.\n\n« %1$s » n\'a pas encore la sienne. Avec quoi doit-il commencer ?</string>
+    <string name="choose_save_shared">Reprendre la sauvegarde existante</string>
+    <string name="choose_save_other_game">Copier la sauvegarde de l\'autre jeu « %1$s »</string>
+    <string name="choose_save_next_to_game">Copier le fichier .sav placé à côté du jeu</string>
+    <string name="choose_save_empty">Nouvelle partie</string>
+    <string name="choose_save_error">La sauvegarde de ce jeu n\'a pas pu être créée. Veuillez vérifier qu\'il reste assez de place.</string>
+
 </resources>

@@ -2,6 +2,7 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <algorithm>
 #include <cstring>
 #include <memory>
 #include <span>
@@ -11,6 +12,7 @@
 #include "common/alignment.h"
 #include "common/common_types.h"
 #include "common/file_derived.h"
+#include "common/hash.h"
 #include "common/logging/log.h"
 #include "common/tar_file.h"
 #include "core/core.h"
@@ -765,6 +767,32 @@ Loader::ResultStatus NCCHContainer::ReadProgramId(u64_le& program_id) {
         return Loader::ResultStatus::ErrorNotUsed;
 
     program_id = ncch_header.program_id;
+    return Loader::ResultStatus::Success;
+}
+
+Loader::ResultStatus NCCHContainer::ReadContentId(u64& content_id) {
+    const Loader::ResultStatus result = LoadHeader();
+    if (result != Loader::ResultStatus::Success) {
+        return result;
+    }
+
+    // The ExeFS starts with the hashes of the program, the icon and the banner. The RomFS starts
+    // with hashes that depend on all the files of the application, followed by their names and
+    // sizes. The extended header is left out, since installable copies of cartridges change it.
+    // What does not exist stays zero.
+    static constexpr std::size_t RomFSStartSize = 0x10000;
+    std::vector<u8> data(sizeof(ExeFs_Header) + RomFSStartSize);
+    // Prototypes have their offsets and sizes in bytes, see Load.
+    const u64 unit = ncch_header.content_size == file->GetSize() ? 1 : kBlockSize;
+    if (ncch_header.exefs_size != 0) {
+        file->ReadAtBytes(data.data(), sizeof(ExeFs_Header), ncch_header.exefs_offset * unit);
+    }
+    if (ncch_header.romfs_size != 0) {
+        file->ReadAtBytes(data.data() + sizeof(ExeFs_Header),
+                          std::min<u64>(RomFSStartSize, ncch_header.romfs_size * unit),
+                          ncch_header.romfs_offset * unit);
+    }
+    content_id = Common::ComputeHash64(data.data(), data.size());
     return Loader::ResultStatus::Success;
 }
 
