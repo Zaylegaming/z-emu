@@ -24,9 +24,11 @@ With a Cloudflare account, do one of these:
 - run `npm install` and `npx wrangler deploy` in this folder.
 
 The address of the service is then `https://z-emu.<your subdomain>.workers.dev`. Players can see it, and Cloudflare may
-have put your name in the subdomain: it can be changed on the page Workers & Pages. Opening it in a browser shows
-whether it works. To build a Z Emu that uses it, give CMake `-DONLINE_SERVICE_URL=https://...`. Players can also write
-another address in the network settings, as the web service.
+have put your name in the subdomain: it can be changed on the page Workers & Pages. Opening the address in a browser
+shows whether the service works.
+
+Z Emu uses `https://z-emu.z-emu.workers.dev`. To build one that uses yours, give CMake
+`-DONLINE_SERVICE_URL=https://...`. Players can also write another address in the network settings, as the web service.
 
 ### Relay
 
