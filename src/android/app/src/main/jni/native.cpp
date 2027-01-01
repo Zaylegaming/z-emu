@@ -463,7 +463,8 @@ void InitializeGpuDriver(const std::string& hook_lib_dir, const std::string& cus
                                             nullptr, nullptr, file_redirect_dir_, nullptr);
     }
 
-    vulkan_library = std::make_shared<Common::DynamicLibrary>(handle);
+    // Without a library here, the renderer opens the one of the system directly.
+    vulkan_library = handle ? std::make_shared<Common::DynamicLibrary>(handle) : nullptr;
 #endif
 }
 
