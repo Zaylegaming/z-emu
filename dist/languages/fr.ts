@@ -6370,6 +6370,11 @@ de démarrage.</translation>
     </message>
     <message>
         <location filename="../../src/citra_qt/multiplayer/host_room.ui"/>
+        <source>Strangers can join a public room. The players connect directly to you, so somebody with technical knowledge could find out your IP address. To play with friends only, choose &quot;Internet, with a code only&quot;.</source>
+        <translation>Des inconnus peuvent rejoindre un salon public. Les joueurs se connectent directement à toi, donc quelqu&apos;un qui s&apos;y connaît pourrait trouver ton adresse IP. Pour jouer seulement avec tes amis, choisis « Internet, avec un code seulement ».</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/host_room.ui"/>
         <source>Everything goes through a relay, so that the players cannot find out the IP addresses of each other. The game can react a little slower.</source>
         <translation>Tout passe par un relais, pour que les joueurs ne puissent pas trouver l&apos;adresse IP des autres. Le jeu peut réagir un peu moins vite.</translation>
     </message>
@@ -7500,6 +7505,11 @@ Il a peut-être quitté la salon.</translation>
     </message>
     <message>
         <location filename="../../src/citra_qt/multiplayer/message.cpp"/>
+        <source>Your network or the one of the host blocks direct connections between players. Try another network, for example the Wi-Fi at home instead of mobile data. If you are more than two, somebody else can also create the room.</source>
+        <translation>Ton réseau ou celui de l&apos;hôte bloque les connexions directes entre joueurs. Essayez un autre réseau, par exemple le Wi-Fi de la maison à la place des données mobiles. Si vous êtes plus de deux, quelqu&apos;un d&apos;autre peut aussi créer le salon.</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/message.cpp"/>
         <source>Too many rooms were opened from your connection. Please try again later.</source>
         <translation>Trop de salons ont été ouverts depuis ta connexion. Réessaie plus tard.</translation>
     </message>
@@ -8331,6 +8341,11 @@ Si vous souhaitez nettoyer les fichiers restants dans l&apos;ancien emplacement 
         <location filename="../../src/citra_qt/multiplayer/join_code.cpp"/>
         <source>The host does not answer. Ask them whether Z Emu is still open, then try again.</source>
         <translation>L&apos;hôte ne répond pas. Demande-lui si Z Emu est toujours ouvert, puis réessaie.</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/join_code.cpp"/>
+        <source>Your network or the one of the host blocks direct connections between players. Try another network, for example the Wi-Fi at home instead of mobile data. If you are more than two, somebody else can also create the room.</source>
+        <translation>Ton réseau ou celui de l&apos;hôte bloque les connexions directes entre joueurs. Essayez un autre réseau, par exemple le Wi-Fi de la maison à la place des données mobiles. Si vous êtes plus de deux, quelqu&apos;un d&apos;autre peut aussi créer le salon.</translation>
     </message>
 </context>
 </TS>

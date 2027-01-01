@@ -160,6 +160,12 @@ bool JoinCodeWindow::HandleError(const Network::RoomMember::Error& error) {
         status->setText(tr("The host does not answer. Ask them whether Z Emu is still open, then "
                            "try again."));
         break;
+    case Network::RoomMember::Error::NetworkBlocked:
+        status->setText(tr("Your network or the one of the host blocks direct connections between "
+                           "players. Try another network, for example the Wi-Fi at home instead of "
+                           "mobile data. If you are more than two, somebody else can also create "
+                           "the room."));
+        break;
     default:
         return false;
     }

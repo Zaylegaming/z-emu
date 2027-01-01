@@ -47,11 +47,14 @@ private:
     void Host();
     void OnOnline();
     void JoinOwnRoom();
+    void OnRelay();
     void UpdateOptions();
 
     std::unique_ptr<Ui::HostRoom> ui;
     Core::System& system;
     QFutureWatcher<Network::OnlineError> watcher;
+    QFutureWatcher<bool> relay_watcher;
+    bool has_relay = false;
     QStandardItemModel* game_list;
     ComboBoxProxyModel* proxy;
     Validation validation;

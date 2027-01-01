@@ -150,6 +150,16 @@
     </layout>
    </item>
    <item>
+    <widget class="QLabel" name="address_notice">
+     <property name="text">
+      <string>Strangers can join a public room. The players connect directly to you, so somebody with technical knowledge could find out your IP address. To play with friends only, choose &quot;Internet, with a code only&quot;.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
     <layout class="QHBoxLayout">
      <item>
       <widget class="QCheckBox" name="load_ban_list">

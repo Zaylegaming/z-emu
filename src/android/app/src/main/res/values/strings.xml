@@ -1082,6 +1082,7 @@
     <string name="multiplayer_room_not_found">No room has this code. Check it, or ask for a new invitation.</string>
     <string name="multiplayer_service_unavailable">The online service does not answer. Check your internet connection, then try again.</string>
     <string name="multiplayer_host_unreachable">The host does not answer. Ask them whether Z Emu is still open.</string>
+    <string name="multiplayer_network_blocked">Your network or the one of the host blocks direct connections between players. Try another network, for example the Wi-Fi at home instead of mobile data. If you are more than two, somebody else can also create the room.</string>
     <string name="multiplayer_too_many_rooms">Too many rooms were opened from your connection. Please try again later.</string>
     <string name="multiplayer_username">Username</string>
     <string name="multiplayer_ip_address">IP Address</string>

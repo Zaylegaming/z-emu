@@ -117,6 +117,9 @@ bool AndroidMultiplayer::NetworkInit() {
             case Network::RoomMember::Error::HostUnreachable:
                 status = NetPlayStatus::HOST_UNREACHABLE;
                 break;
+            case Network::RoomMember::Error::NetworkBlocked:
+                status = NetPlayStatus::NETWORK_BLOCKED;
+                break;
             }
             last_error = status;
             AddNetPlayMessage(static_cast<int>(status), msg);

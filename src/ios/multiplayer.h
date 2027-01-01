@@ -20,6 +20,8 @@ enum class RoomResult {
     RoomNotFound,
     ServiceUnavailable,
     HostUnreachable,
+    /// The host answers, but the networks allow no connection to it.
+    NetworkBlocked,
     WrongPassword,
     WrongVersion,
     RoomIsFull,

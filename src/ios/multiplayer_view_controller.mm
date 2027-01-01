@@ -33,6 +33,15 @@ NSString* GetRoomResultText(RoomResult result) {
                          @"réessaie.",
                          @"The host does not answer. Ask them whether Z Emu is still open, then "
                          @"try again.");
+    case RoomResult::NetworkBlocked:
+        return Localized(@"Ton réseau ou celui de l'hôte bloque les connexions directes entre "
+                         @"joueurs. Essayez un autre réseau, par exemple le Wi-Fi de la maison à "
+                         @"la place des données mobiles. Si vous êtes plus de deux, quelqu'un "
+                         @"d'autre peut aussi créer le salon.",
+                         @"Your network or the one of the host blocks direct connections between "
+                         @"players. Try another network, for example the Wi-Fi at home instead of "
+                         @"mobile data. If you are more than two, somebody else can also create "
+                         @"the room.");
     case RoomResult::WrongPassword:
         return Localized(@"Ce mot de passe n'est pas le bon.", @"The password is not correct.");
     case RoomResult::WrongVersion:

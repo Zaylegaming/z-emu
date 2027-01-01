@@ -92,7 +92,8 @@ public:
         HostBanned,         ///< The user is banned by the host
         RoomNotFound,       ///< No room has this code
         ServiceUnavailable, ///< The service that finds rooms from their code does not answer
-        HostUnreachable,    ///< The room exists, but no way to its host was found
+        HostUnreachable,    ///< The room exists, but its host does not answer
+        NetworkBlocked,     ///< The host answers, but the networks allow no connection to it
 
         // Reasons why moderation request failed
         PermissionDenied, ///< The user does not have mod permissions
@@ -328,6 +329,8 @@ inline const char* GetErrorStr(const RoomMember::Error& e) {
         return "ServiceUnavailable";
     case RoomMember::Error::HostUnreachable:
         return "HostUnreachable";
+    case RoomMember::Error::NetworkBlocked:
+        return "NetworkBlocked";
     case RoomMember::Error::PermissionDenied:
         return "PermissionDenied";
     case RoomMember::Error::NoSuchUser:

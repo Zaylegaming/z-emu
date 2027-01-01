@@ -1032,6 +1032,7 @@
     <string name="multiplayer_room_not_found">Aucun salon n\'a ce code. Vérifie-le, ou demande une nouvelle invitation.</string>
     <string name="multiplayer_service_unavailable">Le service en ligne ne répond pas. Vérifie ta connexion internet, puis réessaie.</string>
     <string name="multiplayer_host_unreachable">L\'hôte ne répond pas. Demande-lui si Z Emu est toujours ouvert.</string>
+    <string name="multiplayer_network_blocked">Ton réseau ou celui de l\'hôte bloque les connexions directes entre joueurs. Essayez un autre réseau, par exemple le Wi-Fi de la maison à la place des données mobiles. Si vous êtes plus de deux, quelqu\'un d\'autre peut aussi créer le salon.</string>
     <string name="multiplayer_too_many_rooms">Trop de salons ont été ouverts depuis ta connexion. Réessaie plus tard.</string>
     <string name="multiplayer_username">Nom d\'utilisateur</string>
     <string name="multiplayer_ip_address">Adresse IP</string>

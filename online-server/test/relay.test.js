@@ -129,6 +129,9 @@ async function createRoom(options) {
   return answer;
 }
 
+const getStatus = async () =>
+  (await fetch(`http://${server.address}:${server.port}/status`)).json();
+
 const join = ({ code }) => ask(`/rooms/${code}/join`, { type: "join" });
 
 test("players get the relay, and share the access to it", async () => {
@@ -156,6 +159,7 @@ test("nobody gets the relay after the limit, and players still join", async () =
   assert.deepEqual(answer.ice.turn, []);
   assert.equal(cloudflare.given, 0);
   // The relay is the only way to hide an address.
+  assert.deepEqual(await getStatus(), { relay: false });
   assert.equal((await createRoom({ hideAddresses: true })).reason, "no-relay");
 });
 
@@ -168,6 +172,7 @@ test("what is older than 31 days does not count", async () => {
 });
 
 test("the access is taken back when the limit is reached while people play", async () => {
+  assert.deepEqual(await getStatus(), { relay: true });
   const hidden = await createRoom({ hideAddresses: true });
   assert.equal((await join(hidden)).ice.turn.length, 1);
   await sleep(3 * CHECK_MS);

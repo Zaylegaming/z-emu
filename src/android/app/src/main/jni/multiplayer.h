@@ -59,6 +59,7 @@ enum class NetPlayStatus : s32 {
     SERVICE_UNAVAILABLE,
     HOST_UNREACHABLE,
     TOO_MANY_ROOMS,
+    NETWORK_BLOCKED,
 };
 
 class AndroidMultiplayer {

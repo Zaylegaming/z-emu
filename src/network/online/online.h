@@ -41,6 +41,10 @@ std::string GetCurrentRoomCode();
 /// with the same name, which is common with the name that the console has at first.
 std::string MakeNickname(const std::string& username);
 
+/// Asks the service whether it has a relay, which OnlineHost needs to hide the addresses. Can take a
+/// few seconds.
+bool CanHideAddresses();
+
 /**
  * Creates a room that people can only join with its code, and joins it. If a room of this device is
  * already open, only makes it reachable from the internet. Can take a few seconds.

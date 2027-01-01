@@ -190,6 +190,9 @@ void MultiplayerState::OnNetworkError(const Network::RoomMember::Error& error) {
     case Network::RoomMember::Error::HostUnreachable:
         NetworkMessage::ErrorManager::ShowError(NetworkMessage::ErrorManager::HOST_UNREACHABLE);
         break;
+    case Network::RoomMember::Error::NetworkBlocked:
+        NetworkMessage::ErrorManager::ShowError(NetworkMessage::ErrorManager::NETWORK_BLOCKED);
+        break;
     case Network::RoomMember::Error::UnknownError:
         NetworkMessage::ErrorManager::ShowError(NetworkMessage::ErrorManager::UNABLE_TO_CONNECT);
         break;

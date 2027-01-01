@@ -32,8 +32,8 @@ Z Emu uses `https://z-emu.z-emu.workers.dev`. To build one that uses yours, give
 
 ### Relay
 
-Without a relay, players behind some networks (mobile networks above all) cannot reach each other, and hiding the
-addresses is refused. The relay of Cloudflare needs a payment method. It is free up to 1,000 GB per month for the whole
+Without a relay, players behind some networks (mobile networks above all) cannot reach each other, and Z Emu does not
+offer to hide the addresses. The relay of Cloudflare needs a payment method. It is free up to 1,000 GB per month for the whole
 account, and then has a price. Cloudflare has no limit to set, so this service is the limit: it closes the relay after
 800 GB in 31 days (`RELAY_LIMIT_GB` in `wrangler.jsonc`, 900 at most), or when it cannot know how much was used. Then
 players can still join, when their networks allow a direct connection. The page of the service shows the use.

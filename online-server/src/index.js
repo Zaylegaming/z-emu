@@ -4,6 +4,7 @@
 
 import { randomInt } from "node:crypto";
 import { CODE_ALPHABET, CODE_LENGTH, NETWORK_VERSION } from "./config.js";
+import { hasRelay } from "./ice.js";
 import { showInvitation, showStatus } from "./pages.js";
 
 export { Lobby } from "./lobby.js";
@@ -71,6 +72,7 @@ export default {
    * GET /                  Page for people who open the address in a browser
    * GET /i/CODE            Invitation, to send to a friend
    * GET /lobby             List of the public rooms
+   * GET /status            Whether rooms can hide the addresses of the players
    * GET /rooms/create      WebSocket that creates a room
    * GET /rooms/CODE/host   WebSocket of its host
    * GET /rooms/CODE/join   WebSocket of a guest
@@ -87,6 +89,9 @@ export default {
     }
     if (url.pathname === "/lobby") {
       return listRooms(url, lobby);
+    }
+    if (url.pathname === "/status") {
+      return Response.json({ relay: await hasRelay(env) });
     }
     const invitation = /^\/i\/([A-Za-z0-9]{6})$/.exec(url.pathname);
     if (invitation) {

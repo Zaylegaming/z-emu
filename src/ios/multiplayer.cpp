@@ -25,6 +25,8 @@ RoomResult GetResult(Error error) {
     case Error::HostUnreachable:
     case Error::CouldNotConnect:
         return RoomResult::HostUnreachable;
+    case Error::NetworkBlocked:
+        return RoomResult::NetworkBlocked;
     case Error::WrongPassword:
         return RoomResult::WrongPassword;
     case Error::WrongVersion:

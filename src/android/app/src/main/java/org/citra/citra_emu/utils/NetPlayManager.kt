@@ -362,6 +362,10 @@ object NetPlayManager {
 
             NetPlayStatus.TOO_MANY_ROOMS -> context.getString(R.string.multiplayer_too_many_rooms)
 
+            NetPlayStatus.NETWORK_BLOCKED -> context.getString(
+                R.string.multiplayer_network_blocked
+            )
+
             else -> ""
         }
 
@@ -442,5 +446,6 @@ object NetPlayManager {
         const val SERVICE_UNAVAILABLE = 29
         const val HOST_UNREACHABLE = 30
         const val TOO_MANY_ROOMS = 31
+        const val NETWORK_BLOCKED = 32
     }
 }

@@ -49,6 +49,7 @@ public:
     static const ConnectionError ROOM_NOT_FOUND;
     static const ConnectionError SERVICE_UNAVAILABLE;
     static const ConnectionError HOST_UNREACHABLE;
+    static const ConnectionError NETWORK_BLOCKED;
     static const ConnectionError TOO_MANY_ROOMS;
     static const ConnectionError NO_RELAY;
     /**

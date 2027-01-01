@@ -63,6 +63,10 @@ const ConnectionError ErrorManager::SERVICE_UNAVAILABLE(
 const ConnectionError ErrorManager::HOST_UNREACHABLE(
     QT_TR_NOOP("The host does not answer. They may have closed Z Emu or lost their internet "
                "connection."));
+const ConnectionError ErrorManager::NETWORK_BLOCKED(
+    QT_TR_NOOP("Your network or the one of the host blocks direct connections between players. Try "
+               "another network, for example the Wi-Fi at home instead of mobile data. If you are "
+               "more than two, somebody else can also create the room."));
 const ConnectionError ErrorManager::TOO_MANY_ROOMS(
     QT_TR_NOOP("Too many rooms were opened from your connection. Please try again later."));
 const ConnectionError ErrorManager::NO_RELAY(

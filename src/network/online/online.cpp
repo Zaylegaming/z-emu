@@ -18,10 +18,15 @@
 #include "common/logging/log.h"
 #include "common/settings.h"
 #include "common/thread.h"
+#include "common/web_util.h"
 #include "network/network.h"
 #include "network/online/online.h"
 #include "network/online/tunnel.h"
 #include "network/online/web_socket.h"
+
+#ifdef ENABLE_WEB_SERVICE
+#include "web_service/web_backend.h"
+#endif
 
 namespace Network {
 
@@ -148,6 +153,20 @@ std::string MakeNickname(const std::string& username) {
         nickname = fmt::format("{} {}", nickname.empty() ? "Player" : nickname, number);
     }
     return nickname;
+}
+
+bool CanHideAddresses() {
+#ifdef ENABLE_WEB_SERVICE
+    const std::string url = GetOnlineServiceUrl();
+    if (url.empty()) {
+        return false;
+    }
+    const auto reply = WebService::Client{url, "", ""}.GetJson("/status", true);
+    const Json status = ParseMessage(reply.returned_data);
+    return status.contains("relay") && status["relay"] == true;
+#else
+    return false;
+#endif
 }
 
 OnlineError InviteFriends(const std::string& room_name, const std::string& nickname,
@@ -434,6 +453,7 @@ public:
         auto deadline = Clock::now() + ConnectTimeout;
         bool is_connected = false;
         bool can_improve = true;
+        bool has_answer = false;
         while (socket->IsOpen() && Clock::now() < deadline) {
             if (is_cancelled) {
                 tunnel.reset();
@@ -452,6 +472,7 @@ public:
                             outbox.Push({{"type", "signal"}, {"data", std::move(signal)}});
                         });
                     } else if (type == "signal" && tunnel) {
+                        has_answer = true;
                         tunnel->HandleSignal(message.at("data"));
                     }
                 } catch (const Json::exception& e) {
@@ -478,7 +499,8 @@ public:
             return std::nullopt;
         }
         tunnel.reset();
-        return RoomMember::Error::HostUnreachable;
+        // The host can answer through the service, and still be out of reach for a game.
+        return has_answer ? RoomMember::Error::NetworkBlocked : RoomMember::Error::HostUnreachable;
     }
 
     static RoomMember::Error GetError(const std::string& reason) {

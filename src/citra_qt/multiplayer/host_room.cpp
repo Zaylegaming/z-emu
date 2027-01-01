@@ -52,6 +52,7 @@ HostRoomWindow::HostRoomWindow(Core::System& system_, QWidget* parent, QStandard
     connect(ui->host_type, &QComboBox::currentIndexChanged, this, &HostRoomWindow::UpdateOptions);
     connect(&watcher, &QFutureWatcher<Network::OnlineError>::finished, this,
             &HostRoomWindow::OnOnline);
+    connect(&relay_watcher, &QFutureWatcher<bool>::finished, this, &HostRoomWindow::OnRelay);
 
     // Restore the settings:
     ui->room_name->setText(UISettings::values.room_name);
@@ -91,6 +92,9 @@ void HostRoomWindow::RetranslateUi() {
 void HostRoomWindow::showEvent(QShowEvent* event) {
     ui->username->setText(
         QString::fromStdString(Network::MakeNickname(Service::CFG::GetUsername(system))));
+    if (!relay_watcher.isRunning()) {
+        relay_watcher.setFuture(QtConcurrent::run(Network::CanHideAddresses));
+    }
     QDialog::showEvent(event);
 }
 
@@ -205,12 +209,21 @@ void HostRoomWindow::JoinOwnRoom() {
     close();
 }
 
+void HostRoomWindow::OnRelay() {
+    if (has_relay != relay_watcher.result()) {
+        has_relay = !has_relay;
+        UpdateOptions();
+    }
+}
+
 void HostRoomWindow::UpdateOptions() {
     const int host_type = ui->host_type->currentIndex();
     ui->port->setEnabled(host_type == HostType::Local);
+    // Only a relay can hide the addresses. Strangers can join public rooms.
+    ui->hide_addresses->setVisible(has_relay);
     ui->hide_addresses->setEnabled(host_type != HostType::Local);
-    // Strangers can join public rooms.
-    ui->hide_addresses->setChecked(host_type == HostType::Public);
+    ui->hide_addresses->setChecked(has_relay && host_type == HostType::Public);
+    ui->address_notice->setVisible(!has_relay && host_type == HostType::Public);
 }
 
 QVariant ComboBoxProxyModel::data(const QModelIndex& idx, int role) const {
