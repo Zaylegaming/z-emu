@@ -106,3 +106,9 @@
 [submodule "microtar"]
 	path = externals/microtar
 	url = https://github.com/azahar-emu/microtar
+[submodule "externals/mgba/mgba"]
+	path = externals/mgba/mgba
+	url = https://github.com/mgba-emu/mgba.git
+[submodule "externals/melonds/melonDS"]
+	path = externals/melonds/melonDS
+	url = https://github.com/melonDS-emu/melonDS.git

@@ -1,7 +1,7 @@
 # Z Emu
 
-**Z Emu** is a free and open-source Nintendo 3DS emulator for Windows, macOS, Linux and Android, also available as a
-libretro core (RetroArch, including on iOS and tvOS).
+**Z Emu** is a free and open-source emulator for Windows, macOS, Linux, Android and iOS, also available as a libretro
+core (RetroArch, including on tvOS). It runs games of the Nintendo 3DS, the Nintendo DS and the Game Boy Advance.
 
 It is a modified version of [Azahar](https://github.com/azahar-emu/azahar), which continues the legacy of **Citra**.
 Z Emu is not made, checked or supported by the Azahar team: please don't report its problems to them.
@@ -13,10 +13,23 @@ Z Emu is not made, checked or supported by the Azahar team: please don't report 
 Z Emu started on 30 December 2026 from Azahar commit `ab42e9699edc0702d3b78ade53f749f832c2243f`.
 
 - Titles of 4 GiB and more are supported.
+- Game Boy Advance games (`.gba`) and Nintendo DS games (`.nds`) run in the same application, see below.
 - The application, its files and its data directory are called Z Emu. Data from Azahar, Citra or Lime3DS can be
   imported on the first start.
 - The logo and icons are new.
 - The update check is off, since Azahar's releases are not updates for Z Emu.
+
+## Game Boy Advance and Nintendo DS games
+
+They are in the game list with the ones of the 3DS, and use the same controls. No BIOS file is needed.
+
+- **Controls**: the Circle Pad also works as the +Control Pad. In DS games, ZL blows into the microphone and holding ZR
+  keeps the console closed.
+- **Saves** are in the `gba_nds_saves` folder of the user data, in the `.sav` format that other emulators use. When a
+  game starts for the first time, a `.sav` file with the same name next to the game is copied there.
+- **BIOS** files of your own console are used if they are in the `sysdata` folder: `gba_bios.bin`, `bios7.bin` and
+  `bios9.bin`. DS games that are still encrypted need the last two.
+- **Not supported**: games that only run on the DSi, wireless play, and cheats in these games.
 
 ## Building
 
@@ -49,5 +62,10 @@ Memory: 2GB of RAM. 4GB is recommended
 
 Z Emu is licensed under the GPLv3 or any later version, see [LICENSE.txt](LICENSE.txt). The emulator is
 Copyright Citra Emulator Project / Azahar Emulator Project, and the copyright notices in the source files are theirs.
+
+Game Boy Advance games run with [mGBA](https://github.com/mgba-emu/mgba) 0.10.5, Copyright Jeffrey Pfau, under the
+[Mozilla Public License 2.0](https://mozilla.org/MPL/2.0/). Nintendo DS games run with
+[melonDS](https://github.com/melonDS-emu/melonDS) 1.1, Copyright melonDS team, under the GPLv3 or any later version.
+Both are unmodified, and their source code is in `externals`.
 
 The Z Emu logo replaces Azahar's.

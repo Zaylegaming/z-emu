@@ -101,6 +101,11 @@ void DspInterface::OutputCsndFrame(const StereoFrame16& frame) {
     }
 }
 
+void DspInterface::OutputExternalSamples(std::span<const std::array<s16, 2>> samples) {
+    std::scoped_lock lock{csnd_mutex};
+    PushSamples(samples);
+}
+
 void DspInterface::MixCsnd(std::span<std::array<s16, 2>> samples) {
     // TODO(PabloMK7): Implement SIMD mixing here if possible.
     dsp_samples_since_csnd_frame += samples.size();

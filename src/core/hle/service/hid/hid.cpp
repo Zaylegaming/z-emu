@@ -737,6 +737,11 @@ const PadState& Module::GetState() const {
     return state;
 }
 
+TouchDataEntry Module::GetTouchState() const {
+    const auto* const mem = reinterpret_cast<const SharedMem*>(shared_mem->GetPointer());
+    return mem->touch.entries[mem->touch.index];
+}
+
 void Module::SetInputOverride(const InputOverride& input) {
     std::scoped_lock lock{input_override_mutex};
     input_override = input;

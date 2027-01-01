@@ -54,6 +54,30 @@
         <dict>
             <key>CFBundleTypeExtensions</key>
             <array>
+                <string>gba</string>
+            </array>
+            <key>CFBundleTypeName</key>
+            <string>Game Boy Advance File</string>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+            <key>LSHandlerRank</key>
+            <string>Alternate</string>
+        </dict>
+        <dict>
+            <key>CFBundleTypeExtensions</key>
+            <array>
+                <string>nds</string>
+            </array>
+            <key>CFBundleTypeName</key>
+            <string>Nintendo DS File</string>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+            <key>LSHandlerRank</key>
+            <string>Alternate</string>
+        </dict>
+        <dict>
+            <key>CFBundleTypeExtensions</key>
+            <array>
                 <string>elf</string>
                 <string>axf</string>
             </array>

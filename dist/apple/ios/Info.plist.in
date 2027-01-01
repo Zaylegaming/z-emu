@@ -113,7 +113,7 @@
     <array>
         <dict>
             <key>CFBundleTypeName</key>
-            <string>Nintendo 3DS File</string>
+            <string>Game File</string>
             <key>CFBundleTypeRole</key>
             <string>Viewer</string>
             <key>LSHandlerRank</key>
@@ -130,7 +130,7 @@
             <key>UTTypeIdentifier</key>
             <string>org.z-emu.zemu.game</string>
             <key>UTTypeDescription</key>
-            <string>Nintendo 3DS File</string>
+            <string>Game File</string>
             <key>UTTypeConformsTo</key>
             <array>
                 <string>public.data</string>
@@ -144,6 +144,8 @@
                     <string>cci</string>
                     <string>cia</string>
                     <string>cxi</string>
+                    <string>gba</string>
+                    <string>nds</string>
                     <string>z3dsx</string>
                     <string>zcci</string>
                     <string>zcia</string>

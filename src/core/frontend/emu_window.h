@@ -254,6 +254,11 @@ public:
     void UpdateCurrentFramebufferLayout(unsigned width, unsigned height,
                                         bool is_portrait_mode = {});
 
+    /**
+     * Updates the current frame layout for the size that the window has now
+     */
+    void RefreshCurrentFramebufferLayout();
+
     std::unique_ptr<TextureMailbox> mailbox = nullptr;
     bool isSecondary() const {
         return is_secondary;
@@ -336,6 +341,7 @@ private:
     void CreateTouchState();
 
     Layout::FramebufferLayout framebuffer_layout; ///< Current framebuffer layout
+    bool last_is_portrait_mode{};                 ///< Whether this layout is for portrait mode
 
     WindowConfig config{};        ///< Internal configuration (changes pending for being applied in
                                   /// ProcessConfigurationChanges)

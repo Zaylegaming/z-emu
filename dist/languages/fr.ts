@@ -4686,8 +4686,18 @@ Référez-vous aux logs pour plus de détails.</translation>
     </message>
     <message>
         <location filename="../../src/citra_qt/citra_qt.cpp" line="2430"/>
-        <source>3DS Executable</source>
-        <translation>Exécutable 3DS</translation>
+        <source>3DS, GBA and DS Games</source>
+        <translation>Jeux 3DS, GBA et DS</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/citra_qt.cpp" line="2430"/>
+        <source>Game Boy Advance games (&lt;b&gt;.gba&lt;/b&gt;) and Nintendo DS games (&lt;b&gt;.nds&lt;/b&gt;) also work, but not the ones that only run on the DSi.</source>
+        <translation>Les jeux Game Boy Advance (&lt;b&gt;.gba&lt;/b&gt;) et Nintendo DS (&lt;b&gt;.nds&lt;/b&gt;) fonctionnent aussi, sauf ceux qui ne marchent que sur la DSi.</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/citra_qt.cpp" line="2430"/>
+        <source>This Nintendo DS game is encrypted. To play it, put the files &lt;b&gt;bios7.bin&lt;/b&gt; and &lt;b&gt;bios9.bin&lt;/b&gt; of your own console in this folder:&lt;br/&gt;%1</source>
+        <translation>Ce jeu Nintendo DS est chiffré. Pour y jouer, mets les fichiers &lt;b&gt;bios7.bin&lt;/b&gt; et &lt;b&gt;bios9.bin&lt;/b&gt; de ta propre console dans ce dossier :&lt;br/&gt;%1</translation>
     </message>
     <message>
         <location filename="../../src/citra_qt/citra_qt.cpp" line="2431"/>

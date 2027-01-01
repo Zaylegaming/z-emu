@@ -280,6 +280,11 @@ void EmuWindow::UpdateCurrentFramebufferLayout(u32 width, u32 height, bool is_po
         layout = Layout::AndroidSecondaryLayout(width, height);
     }
 #endif
+    if (Layout::IsGbaScreen()) {
+        layout = Layout::GbaFrameLayout(width, height, Settings::values.upright_screen.GetValue(),
+                                        is_portrait_mode);
+    }
+    last_is_portrait_mode = is_portrait_mode;
 
     if (render_full_stereo) {
         layout.width = width * 2;
@@ -291,6 +296,11 @@ void EmuWindow::UpdateCurrentFramebufferLayout(u32 width, u32 height, bool is_po
     }
     layout.render_3d_mode = stereo_option;
     NotifyFramebufferLayoutChanged(layout);
+}
+
+void EmuWindow::RefreshCurrentFramebufferLayout() {
+    UpdateCurrentFramebufferLayout(framebuffer_layout.width, framebuffer_layout.height,
+                                   last_is_portrait_mode);
 }
 
 void EmuWindow::UpdateMinimumWindowSize(std::pair<unsigned, unsigned> min_size) {

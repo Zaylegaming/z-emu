@@ -1511,7 +1511,9 @@ bool GMainWindow::LoadROM(const QString& filename) {
                "<b>.cci/.zcci/.bcci/.3ds</b></li><li>Installable archives: "
                "<b>.cia/.zcia/.bcia</b></li><li>Homebrew titles: <b>.3dsx/.z3dsx</b></li><li>NCCH "
                "containers: <b>.cxi/.zcxi/.bcxi/.app</b></li><li>ELF files: "
-               "<b>.elf/.axf</b></li></ul>");
+               "<b>.elf/.axf</b></li></ul>") +
+            tr("Game Boy Advance games (<b>.gba</b>) and Nintendo DS games (<b>.nds</b>) also "
+               "work, but not the ones that only run on the DSi.");
 
         switch (result) {
         case Core::System::ResultStatus::ErrorGetLoader:
@@ -1525,6 +1527,17 @@ bool GMainWindow::LoadROM(const QString& filename) {
             break;
 
         case Core::System::ResultStatus::ErrorLoader_ErrorEncrypted: {
+            if (Loader::IdentifyFile(filename.toStdString()) == Loader::FileType::NDS) {
+                QMessageBox::critical(
+                    this, tr("Encrypted application"),
+                    tr("This Nintendo DS game is encrypted. To play it, put the files "
+                       "<b>bios7.bin</b> and <b>bios9.bin</b> of your own console in this folder:"
+                       "<br/>%1")
+                        .arg(QDir::toNativeSeparators(QString::fromStdString(FileUtil::GetUserPath(
+                                                          FileUtil::UserPath::SysDataDir)))
+                                 .toHtmlEscaped()));
+                break;
+            }
             QMessageBox::critical(this, tr("Encrypted application"),
                                   tr("Encrypted applications are not supported.<br/>"
                                      "<a "
@@ -2434,8 +2447,9 @@ void GMainWindow::OnGameListOpenPerGameProperties(const QString& file) {
 void GMainWindow::OnMenuLoadFile() {
     const QString extensions = QStringLiteral("*.").append(
         GameList::supported_file_extensions.join(QStringLiteral(" *.")));
-    const QString file_filter = tr("3DS Executable") + QStringLiteral(" (%1)").arg(extensions) +
-                                QStringLiteral(";;") + tr("All Files") + QStringLiteral(" (*.*)");
+    const QString file_filter = tr("3DS, GBA and DS Games") +
+                                QStringLiteral(" (%1)").arg(extensions) + QStringLiteral(";;") +
+                                tr("All Files") + QStringLiteral(" (*.*)");
     const QString filename = QFileDialog::getOpenFileName(
         this, tr("Load File"), UISettings::values.roms_path, file_filter);
 
@@ -4364,14 +4378,15 @@ static bool IsSingleFileDropEvent(const QMimeData* mime) {
     return mime->hasUrls() && mime->urls().length() == 1;
 }
 
-static const std::array<std::string, 13> AcceptedExtensions = {
-    "3ds", "3dsx", "app", "axf",  "bcci", "bcxi", "bin",
-    "cci", "cxi",  "elf", "zcci", "zcxi", "z3dsx"};
+static const std::array<std::string, 15> AcceptedExtensions = {
+    "3ds", "3dsx", "app", "axf", "bcci", "bcxi", "bin",  "cci",
+    "cxi", "elf",  "gba", "nds", "zcci", "zcxi", "z3dsx"};
 
 static bool IsCorrectFileExtension(const QMimeData* mime) {
     const QString& filename = mime->urls().at(0).toLocalFile();
     return std::find(AcceptedExtensions.begin(), AcceptedExtensions.end(),
-                     QFileInfo(filename).suffix().toStdString()) != AcceptedExtensions.end();
+                     QFileInfo(filename).suffix().toLower().toStdString()) !=
+           AcceptedExtensions.end();
 }
 
 static bool IsAcceptableDropEvent(QDropEvent* event) {

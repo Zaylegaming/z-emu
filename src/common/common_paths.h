@@ -73,6 +73,7 @@
 #define SHADER_DIR "shaders"
 #define STATES_DIR "states"
 #define ICONS_DIR "icons"
+#define HANDHELD_SAVES_DIR "gba_nds_saves"
 
 // Filenames
 // Files in the directory returned by GetUserPath(UserPath::LogDir)

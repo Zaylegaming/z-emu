@@ -58,6 +58,7 @@ enum class UserPath {
     DLLDir,
     DumpDir,
     IconsDir,
+    HandheldSavesDir,
     LegacyAzaharCacheDir,
     LegacyAzaharConfigDir,
     LegacyAzaharUserDir,

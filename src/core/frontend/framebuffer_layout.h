@@ -109,6 +109,24 @@ FramebufferLayout PortraitOriginalLayout(u32 width, u32 height, bool is_swapped,
  */
 FramebufferLayout SingleFrameLayout(u32 width, u32 height, bool is_swapped, bool upright);
 
+/// The screen of the Game Boy Advance.
+constexpr u32 GbaScreenWidth = 240;
+constexpr u32 GbaScreenHeight = 160;
+
+/// Whether the windows show the screen of a Game Boy Advance instead of the two of a 3DS.
+void SetGbaScreen(bool enabled);
+bool IsGbaScreen();
+
+/**
+ * Factory method for constructing a FramebufferLayout with only the screen of a Game Boy Advance
+ * @param width Window framebuffer width in pixels
+ * @param height Window framebuffer height in pixels
+ * @param upright if true, the screen will be rotated 90 degrees anti-clockwise
+ * @param at_top if true, the screen will be at the top of the window instead of in its middle
+ * @return Newly created FramebufferLayout object with the screen in place of the top one
+ */
+FramebufferLayout GbaFrameLayout(u32 width, u32 height, bool upright, bool at_top);
+
 /**
  * Factory method for constructing a Frame with differently sized top and bottom windows
  * @param width Window framebuffer width in pixels

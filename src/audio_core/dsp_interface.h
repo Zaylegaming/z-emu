@@ -133,6 +133,11 @@ public:
      */
     void OutputCsndFrame(const StereoFrame16& frame);
 
+    /**
+     * Adds samples that neither the DSP nor CSND made, at the native sample rate.
+     */
+    void OutputExternalSamples(std::span<const std::array<s16, 2>> samples);
+
 protected:
     void OutputFrame(StereoFrame16 frame);
     void OutputSample(std::array<s16, 2> sample);

@@ -46,6 +46,18 @@
         <glob pattern="*.bcia"/>
     </mime-type>
 
+    <mime-type type="application/x-gba-rom">
+        <comment>Game Boy Advance ROM</comment>
+        <comment xml:lang="fr">ROM Game Boy Advance</comment>
+        <glob pattern="*.gba"/>
+    </mime-type>
+
+    <mime-type type="application/x-nintendo-ds-rom">
+        <comment>Nintendo DS ROM</comment>
+        <comment xml:lang="fr">ROM Nintendo DS</comment>
+        <glob pattern="*.nds"/>
+    </mime-type>
+
     <mime-type type="application/x-ctr-smdh">
         <comment>Nintendo 3DS icon and metadata</comment>
         <comment xml:lang="fr">Icône et métadonnées Nintendo 3DS</comment>
