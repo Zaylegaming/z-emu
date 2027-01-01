@@ -35,13 +35,14 @@ launch() {
     limit 90 xcrun simctl launch --terminate-running-process "$device" $id -AppleLanguages "(fr)" "$@"
 }
 picture() {
-    limit 60 xcrun simctl io "$device" screenshot "$out/$1.png"
+    limit 120 xcrun simctl io "$device" screenshot "$out/$1.png"
 }
 
 # The empty library first. It also makes the folders.
-launch
+# A new simulator is slow for a while, and a picture can take more than a minute.
+launch || launch
 sleep 6
-picture empty
+picture empty || picture empty || true
 data=$(xcrun simctl get_app_container "$device" $id data)
 collect() {
     cp -R "$data/Documents/Données/log" "$out/log" || true
