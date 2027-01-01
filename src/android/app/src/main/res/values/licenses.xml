@@ -405,4 +405,12 @@ ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
 SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
     </string>
+    <string name="license_fsr" translatable="false">AMD FidelityFX Super Resolution 1.0</string>
+    <string name="license_fsr_description" translatable="false">Spatial upscaler</string>
+    <string name="license_fsr_link" translatable="false">https://github.com/GPUOpen-Effects/FidelityFX-FSR</string>
+    <string name="license_fsr_copyright" translatable="false">Copyright (c) 2021 Advanced Micro Devices, Inc. All rights reserved.</string>
+    <string name="license_nis" translatable="false">NVIDIA Image Scaling</string>
+    <string name="license_nis_description" translatable="false">Spatial upscaler and sharpening algorithm</string>
+    <string name="license_nis_link" translatable="false">https://github.com/NVIDIAGameWorks/NVIDIAImageScaling</string>
+    <string name="license_nis_copyright" translatable="false">Copyright (c) 2022 NVIDIA CORPORATION &amp; AFFILIATES. All rights reserved.</string>
 </resources>

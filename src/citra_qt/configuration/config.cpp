@@ -751,6 +751,9 @@ void QtConfig::ReadRendererValues() {
     ReadGlobalSetting(Settings::values.disable_right_eye_render);
 
     ReadGlobalSetting(Settings::values.simulate_3ds_gpu_timings);
+    ReadGlobalSetting(Settings::values.screen_upscaler);
+    ReadGlobalSetting(Settings::values.upscaler_sharpness);
+    ReadGlobalSetting(Settings::values.low_latency_mode);
 
     if (global) {
         ReadBasicSetting(Settings::values.use_shader_jit);
@@ -1313,6 +1316,9 @@ void QtConfig::SaveRendererValues() {
     WriteGlobalSetting(Settings::values.disable_right_eye_render);
 
     WriteGlobalSetting(Settings::values.simulate_3ds_gpu_timings);
+    WriteGlobalSetting(Settings::values.screen_upscaler);
+    WriteGlobalSetting(Settings::values.upscaler_sharpness);
+    WriteGlobalSetting(Settings::values.low_latency_mode);
 
     if (global) {
         WriteSetting(Settings::QKeys::use_shader_jit, Settings::values.use_shader_jit.GetValue(),

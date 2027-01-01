@@ -157,6 +157,20 @@ enum class TextureSampling : u32 {
     Linear = 2,
 };
 
+/** Defines how the images of the 3DS screens are scaled up to the size of the window */
+enum class ScreenUpscaler : u32 {
+    None = 0,
+    FSR = 1, // AMD FidelityFX Super Resolution 1.0
+    NIS = 2, // NVIDIA Image Scaling
+};
+
+/** Defines the use of NVIDIA Reflex or AMD Anti-Lag, whichever the GPU supports */
+enum class LowLatencyMode : u32 {
+    Off = 0,
+    On = 1,
+    OnBoost = 2, // Also keeps the clocks of the GPU high, NVIDIA only
+};
+
 enum class AspectRatio : u32 {
     Default = 0,
     R16_9 = 1,
@@ -595,6 +609,9 @@ struct Values {
     SwitchableSetting<u16, true> delay_game_render_thread_us{0, 0, 65000,
                                                              Keys::delay_game_render_thread_us};
     SwitchableSetting<bool> simulate_3ds_gpu_timings{false, Keys::simulate_3ds_gpu_timings};
+    SwitchableSetting<ScreenUpscaler> screen_upscaler{ScreenUpscaler::None, Keys::screen_upscaler};
+    SwitchableSetting<u32, true> upscaler_sharpness{50, 0, 100, Keys::upscaler_sharpness};
+    SwitchableSetting<LowLatencyMode> low_latency_mode{LowLatencyMode::Off, Keys::low_latency_mode};
 
     SwitchableSetting<LayoutOption> layout_option{LayoutOption::Default, Keys::layout_option};
     SwitchableSetting<bool> swap_screen{false, Keys::swap_screen};

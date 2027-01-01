@@ -45,9 +45,15 @@ public:
     virtual void SubmitWork(vk::CommandBuffer cmdbuf, vk::Semaphore wait, vk::Semaphore signal,
                             u64 signal_value) = 0;
 
+    /// Sets the frame that the submitted commands belong to for NVIDIA Reflex, or 0
+    void SetLatencyFrame(u64 frame) noexcept {
+        latency_frame = frame;
+    }
+
 protected:
     std::atomic<u64> gpu_tick{0};     ///< Current known GPU tick.
     std::atomic<u64> current_tick{1}; ///< Current logical tick.
+    u64 latency_frame{};              ///< Frame of the submissions for NVIDIA Reflex.
 };
 
 class MasterSemaphoreTimeline : public MasterSemaphore {

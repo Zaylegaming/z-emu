@@ -73,6 +73,19 @@ std::string_view GetTextureSamplingName(TextureSampling sampling) {
     }
 }
 
+std::string_view GetScreenUpscalerName(ScreenUpscaler upscaler) {
+    switch (upscaler) {
+    case ScreenUpscaler::None:
+        return "None";
+    case ScreenUpscaler::FSR:
+        return "AMD FSR 1.0";
+    case ScreenUpscaler::NIS:
+        return "NVIDIA Image Scaling";
+    default:
+        return "Invalid";
+    }
+}
+
 } // Anonymous namespace
 
 Values values = {};
@@ -117,6 +130,10 @@ void LogSettings() {
                 GetTextureSamplingName(values.texture_sampling.GetValue()));
     log_setting("Renderer_DelayGameRenderThreadUs", values.delay_game_render_thread_us.GetValue());
     log_setting("Renderer_Simulate3DSGPUTimings", values.simulate_3ds_gpu_timings.GetValue());
+    log_setting("Renderer_ScreenUpscaler",
+                GetScreenUpscalerName(values.screen_upscaler.GetValue()));
+    log_setting("Renderer_UpscalerSharpness", values.upscaler_sharpness.GetValue());
+    log_setting("Renderer_LowLatencyMode", values.low_latency_mode.GetValue());
     log_setting("Renderer_DisableRightEyeRender", values.disable_right_eye_render.GetValue());
     log_setting("Stereoscopy_Render3d", values.render_3d.GetValue());
     log_setting("Stereoscopy_Factor3d", values.factor_3d.GetValue());
@@ -239,6 +256,9 @@ void RestoreGlobalState(bool is_powered_on) {
     values.texture_sampling.SetGlobal(true);
     values.delay_game_render_thread_us.SetGlobal(true);
     values.simulate_3ds_gpu_timings.SetGlobal(true);
+    values.screen_upscaler.SetGlobal(true);
+    values.upscaler_sharpness.SetGlobal(true);
+    values.low_latency_mode.SetGlobal(true);
     values.layout_option.SetGlobal(true);
     values.portrait_layout_option.SetGlobal(true);
     values.secondary_display_layout.SetGlobal(true);

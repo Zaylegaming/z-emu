@@ -43,6 +43,7 @@ struct Options {
     s32 cpu_clock_percentage{100};
     Settings::LayoutOption landscape_layout{Settings::LayoutOption::LargeScreen};
     bool linear_filtering{true};
+    Settings::ScreenUpscaler screen_upscaler{Settings::ScreenUpscaler::None};
     bool async_shader_compilation{true};
     bool use_jit{false};
     /// Runs the vertex shaders of games on the GPU.

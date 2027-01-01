@@ -304,6 +304,8 @@ void RendererOpenGL::LoadFBToScreenInfo(const Pica::FramebufferConfig& framebuff
         // Reset the screen info's display texture to its own permanent texture
         screen_info.display_texture = screen_info.texture.resource.handle;
         screen_info.display_texcoords = Common::Rectangle<f32>(0.f, 0.f, 1.f, 1.f);
+        screen_info.display_rect =
+            Common::Rectangle<u32>(0, framebuffer.height, framebuffer.width, 0);
 
         rasterizer.FlushRegion(framebuffer_addr, framebuffer.stride * framebuffer.height);
 
@@ -346,6 +348,7 @@ void RendererOpenGL::FillScreen(Common::Vec3<u8> color, ScreenInfo& screen_info,
 
     screen_info.display_texture = fill_texture.handle;
     screen_info.display_texcoords = Common::Rectangle<f32>(0.f, 0.f, 1.f, 1.f);
+    screen_info.display_rect = {};
 }
 
 /**
@@ -551,9 +554,9 @@ void RendererOpenGL::ConfigureFramebufferTexture(TextureInfo& texture,
  * Draws a single texture to the emulator window, rotating the texture to correct for the 3DS's LCD
  * rotation.
  */
-void RendererOpenGL::DrawSingleScreen(const ScreenInfo& screen_info, float x, float y, float w,
+void RendererOpenGL::DrawSingleScreen(const DisplayInfo& display_info, float x, float y, float w,
                                       float h, Layout::DisplayOrientation orientation) {
-    const auto& texcoords = screen_info.display_texcoords;
+    const auto& texcoords = display_info.texcoords;
 
     std::array<ScreenRectVertex, 4> vertices;
     switch (orientation) {
@@ -596,14 +599,11 @@ void RendererOpenGL::DrawSingleScreen(const ScreenInfo& screen_info, float x, fl
         break;
     }
 
-    const u32 scale_factor = GetResolutionScaleFactor();
     const GLuint sampler = samplers[Settings::values.filter_mode.GetValue()].handle;
-    glUniform4f(uniform_i_resolution, static_cast<float>(screen_info.texture.width * scale_factor),
-                static_cast<float>(screen_info.texture.height * scale_factor),
-                1.0f / static_cast<float>(screen_info.texture.width * scale_factor),
-                1.0f / static_cast<float>(screen_info.texture.height * scale_factor));
+    glUniform4f(uniform_i_resolution, display_info.width, display_info.height,
+                1.0f / display_info.width, 1.0f / display_info.height);
     glUniform4f(uniform_o_resolution, h, w, 1.0f / h, 1.0f / w);
-    state.texture_units[0].texture_2d = screen_info.display_texture;
+    state.texture_units[0].texture_2d = display_info.texture;
     state.texture_units[0].sampler = sampler;
     state.Apply();
 
@@ -619,11 +619,11 @@ void RendererOpenGL::DrawSingleScreen(const ScreenInfo& screen_info, float x, fl
  * Draws a single texture to the emulator window, rotating the texture to correct for the 3DS's LCD
  * rotation.
  */
-void RendererOpenGL::DrawSingleScreenStereo(const ScreenInfo& screen_info_l,
-                                            const ScreenInfo& screen_info_r, float x, float y,
+void RendererOpenGL::DrawSingleScreenStereo(const DisplayInfo& display_info_l,
+                                            const DisplayInfo& display_info_r, float x, float y,
                                             float w, float h,
                                             Layout::DisplayOrientation orientation) {
-    const auto& texcoords = screen_info_l.display_texcoords;
+    const auto& texcoords = display_info_l.texcoords;
 
     std::array<ScreenRectVertex, 4> vertices;
     switch (orientation) {
@@ -666,16 +666,12 @@ void RendererOpenGL::DrawSingleScreenStereo(const ScreenInfo& screen_info_l,
         break;
     }
 
-    const u32 scale_factor = GetResolutionScaleFactor();
     const GLuint sampler = samplers[Settings::values.filter_mode.GetValue()].handle;
-    glUniform4f(uniform_i_resolution,
-                static_cast<float>(screen_info_l.texture.width * scale_factor),
-                static_cast<float>(screen_info_l.texture.height * scale_factor),
-                1.0f / static_cast<float>(screen_info_l.texture.width * scale_factor),
-                1.0f / static_cast<float>(screen_info_l.texture.height * scale_factor));
+    glUniform4f(uniform_i_resolution, display_info_l.width, display_info_l.height,
+                1.0f / display_info_l.width, 1.0f / display_info_l.height);
     glUniform4f(uniform_o_resolution, h, w, 1.0f / h, 1.0f / w);
-    state.texture_units[0].texture_2d = screen_info_l.display_texture;
-    state.texture_units[1].texture_2d = screen_info_r.display_texture;
+    state.texture_units[0].texture_2d = display_info_l.texture;
+    state.texture_units[1].texture_2d = display_info_r.texture;
     state.texture_units[0].sampler = sampler;
     state.texture_units[1].sampler = sampler;
     state.Apply();
@@ -688,6 +684,83 @@ void RendererOpenGL::DrawSingleScreenStereo(const ScreenInfo& screen_info_l,
     state.texture_units[0].sampler = 0;
     state.texture_units[1].sampler = 0;
     state.Apply();
+}
+
+void RendererOpenGL::PrepareDisplayInfos(const Layout::FramebufferLayout& layout) {
+    const u32 scale_factor = GetResolutionScaleFactor();
+    for (std::size_t index = 0; index < screen_infos.size(); index++) {
+        const ScreenInfo& screen_info = screen_infos[index];
+        main_display_infos[index] = {
+            .texture = screen_info.display_texture,
+            .texcoords = screen_info.display_texcoords,
+            .width = static_cast<f32>(screen_info.texture.width * scale_factor),
+            .height = static_cast<f32>(screen_info.texture.height * scale_factor),
+        };
+    }
+    additional_display_infos = main_display_infos;
+
+    if (screen_upscaler) {
+        screen_upscaler->Reset();
+    }
+    if (Settings::values.screen_upscaler.GetValue() == Settings::ScreenUpscaler::None) {
+        return;
+    }
+    if (!screen_upscaler) {
+        screen_upscaler = std::make_unique<ScreenUpscaler>();
+    }
+
+    const auto orientation = layout.is_rotated ? Layout::DisplayOrientation::Landscape
+                                               : Layout::DisplayOrientation::Portrait;
+    const bool half_width = layout.render_3d_mode == Settings::StereoRenderOption::SideBySide;
+    const auto upscale = [&](std::array<DisplayInfo, 3>& infos, bool is_bottom,
+                             const Common::Rectangle<u32>& rect) {
+        const float width = static_cast<float>(rect.GetWidth()) / (half_width ? 2.f : 1.f);
+        const float height = static_cast<float>(rect.GetHeight());
+        if (is_bottom) {
+            UpscaleScreen(infos[2], 2, width, height, orientation);
+        } else if (layout.render_3d_mode == Settings::StereoRenderOption::Off) {
+            const u32 eye = static_cast<u32>(Settings::values.mono_render_option.GetValue());
+            UpscaleScreen(infos[eye], eye, width, height, orientation);
+        } else {
+            UpscaleScreen(infos[0], 0, width, height, orientation);
+            UpscaleScreen(infos[1], 1, width, height, orientation);
+        }
+    };
+
+    if (layout.top_screen_enabled) {
+        upscale(main_display_infos, false, layout.top_screen);
+    }
+    if (layout.bottom_screen_enabled) {
+        upscale(main_display_infos, true, layout.bottom_screen);
+    }
+    if (layout.additional_screen_enabled) {
+        upscale(additional_display_infos, layout.additional_screen_is_bottom,
+                layout.additional_screen);
+    }
+}
+
+void RendererOpenGL::UpscaleScreen(DisplayInfo& display_info, u32 screen_id, float width,
+                                   float height, Layout::DisplayOrientation orientation) {
+    // The images of the 3DS screens are rotated by 90 degrees
+    if (orientation == Layout::DisplayOrientation::Landscape ||
+        orientation == Layout::DisplayOrientation::LandscapeFlipped) {
+        std::swap(width, height);
+    }
+
+    const ScreenInfo& screen_info = screen_infos[screen_id];
+    const u32 upscaled_width = static_cast<u32>(width);
+    const u32 upscaled_height = static_cast<u32>(height);
+    const GLuint texture = screen_upscaler->Upscale(
+        screen_info.display_texture, screen_info.display_rect, upscaled_width, upscaled_height);
+    if (!texture) {
+        return;
+    }
+    display_info = {
+        .texture = texture,
+        .texcoords = {0.f, 0.f, 1.f, 1.f},
+        .width = static_cast<f32>(upscaled_width),
+        .height = static_cast<f32>(upscaled_height),
+    };
 }
 
 /**
@@ -709,6 +782,9 @@ void RendererOpenGL::DrawScreens(const Layout::FramebufferLayout& layout, bool f
 
     const auto& top_screen = layout.top_screen;
     const auto& bottom_screen = layout.bottom_screen;
+
+    PrepareDisplayInfos(layout);
+    display_infos = main_display_infos;
 
     glViewport(0, 0, layout.width, layout.height);
     if (render_window.NeedsClearing()) {
@@ -748,6 +824,8 @@ void RendererOpenGL::DrawScreens(const Layout::FramebufferLayout& layout, bool f
 
     if (layout.additional_screen_enabled) {
         const auto& additional_screen = layout.additional_screen;
+        // This one has its own size
+        display_infos = additional_display_infos;
         if (!layout.additional_screen_is_bottom) {
             DrawTopScreen(layout, additional_screen);
         } else {
@@ -792,34 +870,34 @@ void RendererOpenGL::DrawTopScreen(const Layout::FramebufferLayout& layout,
     switch (layout.render_3d_mode) {
     case Settings::StereoRenderOption::Off: {
         const int eye = static_cast<int>(Settings::values.mono_render_option.GetValue());
-        DrawSingleScreen(screen_infos[eye], top_screen_left, top_screen_top, top_screen_width,
+        DrawSingleScreen(display_infos[eye], top_screen_left, top_screen_top, top_screen_width,
                          top_screen_height, orientation);
         break;
     }
     case Settings::StereoRenderOption::SideBySide: {
-        DrawSingleScreen(screen_infos[leftside], top_screen_left / 2, top_screen_top,
+        DrawSingleScreen(display_infos[leftside], top_screen_left / 2, top_screen_top,
                          top_screen_width / 2, top_screen_height, orientation);
         glUniform1i(uniform_layer, 1);
-        DrawSingleScreen(screen_infos[rightside],
+        DrawSingleScreen(display_infos[rightside],
                          static_cast<float>((top_screen_left / 2) + (layout.width / 2)),
                          top_screen_top, top_screen_width / 2, top_screen_height, orientation);
         break;
     }
     case Settings::StereoRenderOption::SideBySideFull: {
-        DrawSingleScreen(screen_infos[leftside], top_screen_left, top_screen_top, top_screen_width,
+        DrawSingleScreen(display_infos[leftside], top_screen_left, top_screen_top, top_screen_width,
                          top_screen_height, orientation);
         glUniform1i(uniform_layer, 1);
-        DrawSingleScreen(screen_infos[rightside],
+        DrawSingleScreen(display_infos[rightside],
                          static_cast<float>(top_screen_left + layout.width / 2), top_screen_top,
                          top_screen_width, top_screen_height, orientation);
         break;
     }
     case Settings::StereoRenderOption::CardboardVR: {
-        DrawSingleScreen(screen_infos[leftside], top_screen_left, top_screen_top, top_screen_width,
+        DrawSingleScreen(display_infos[leftside], top_screen_left, top_screen_top, top_screen_width,
                          top_screen_height, orientation);
         glUniform1i(uniform_layer, 1);
         DrawSingleScreen(
-            screen_infos[rightside],
+            display_infos[rightside],
             static_cast<float>(layout.cardboard.top_screen_right_eye + (layout.width / 2)),
             top_screen_top, top_screen_width, top_screen_height, orientation);
         break;
@@ -827,7 +905,7 @@ void RendererOpenGL::DrawTopScreen(const Layout::FramebufferLayout& layout,
     case Settings::StereoRenderOption::Anaglyph:
     case Settings::StereoRenderOption::Interlaced:
     case Settings::StereoRenderOption::ReverseInterlaced: {
-        DrawSingleScreenStereo(screen_infos[leftside], screen_infos[rightside], top_screen_left,
+        DrawSingleScreenStereo(display_infos[leftside], display_infos[rightside], top_screen_left,
                                top_screen_top, top_screen_width, top_screen_height, orientation);
         break;
     }
@@ -850,36 +928,36 @@ void RendererOpenGL::DrawBottomScreen(const Layout::FramebufferLayout& layout,
 
     switch (layout.render_3d_mode) {
     case Settings::StereoRenderOption::Off: {
-        DrawSingleScreen(screen_infos[2], bottom_screen_left, bottom_screen_top,
+        DrawSingleScreen(display_infos[2], bottom_screen_left, bottom_screen_top,
                          bottom_screen_width, bottom_screen_height, orientation);
         break;
     }
     case Settings::StereoRenderOption::SideBySide: // Bottom screen is identical on both sides
     {
 
-        DrawSingleScreen(screen_infos[2], bottom_screen_left / 2, bottom_screen_top,
+        DrawSingleScreen(display_infos[2], bottom_screen_left / 2, bottom_screen_top,
                          bottom_screen_width / 2, bottom_screen_height, orientation);
         glUniform1i(uniform_layer, 1);
         DrawSingleScreen(
-            screen_infos[2], static_cast<float>((bottom_screen_left / 2) + (layout.width / 2)),
+            display_infos[2], static_cast<float>((bottom_screen_left / 2) + (layout.width / 2)),
             bottom_screen_top, bottom_screen_width / 2, bottom_screen_height, orientation);
 
         break;
     }
     case Settings::StereoRenderOption::SideBySideFull: {
-        DrawSingleScreen(screen_infos[2], bottom_screen_left, bottom_screen_top,
+        DrawSingleScreen(display_infos[2], bottom_screen_left, bottom_screen_top,
                          bottom_screen_width, bottom_screen_height, orientation);
         glUniform1i(uniform_layer, 1);
-        DrawSingleScreen(screen_infos[2], bottom_screen_left + layout.width / 2, bottom_screen_top,
+        DrawSingleScreen(display_infos[2], bottom_screen_left + layout.width / 2, bottom_screen_top,
                          bottom_screen_width, bottom_screen_height, orientation);
         break;
     }
     case Settings::StereoRenderOption::CardboardVR: {
-        DrawSingleScreen(screen_infos[2], bottom_screen_left, bottom_screen_top,
+        DrawSingleScreen(display_infos[2], bottom_screen_left, bottom_screen_top,
                          bottom_screen_width, bottom_screen_height, orientation);
         glUniform1i(uniform_layer, 1);
         DrawSingleScreen(
-            screen_infos[2],
+            display_infos[2],
             static_cast<float>(layout.cardboard.bottom_screen_right_eye + (layout.width / 2)),
             bottom_screen_top, bottom_screen_width, bottom_screen_height, orientation);
         break;
@@ -887,7 +965,7 @@ void RendererOpenGL::DrawBottomScreen(const Layout::FramebufferLayout& layout,
     case Settings::StereoRenderOption::Anaglyph:
     case Settings::StereoRenderOption::Interlaced:
     case Settings::StereoRenderOption::ReverseInterlaced: {
-        DrawSingleScreenStereo(screen_infos[2], screen_infos[2], bottom_screen_left,
+        DrawSingleScreenStereo(display_infos[2], display_infos[2], bottom_screen_left,
                                bottom_screen_top, bottom_screen_width, bottom_screen_height,
                                orientation);
         break;

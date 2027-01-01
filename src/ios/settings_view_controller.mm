@@ -23,6 +23,7 @@ struct Setting {
 
 std::vector<Setting> MakeSettings() {
     using Settings::LayoutOption;
+    using Settings::ScreenUpscaler;
     return {
         {@"resolution",
          Localized(@"Résolution", @"Resolution"),
@@ -46,6 +47,11 @@ std::vector<Setting> MakeSettings() {
         {@"sound", Localized(@"Son", @"Sound"), {}},
         {@"new3ds", Localized(@"Mode New 3DS", @"New 3DS mode"), {}},
         {@"linearFiltering", Localized(@"Image lissée", @"Smooth picture"), {}},
+        {@"screenUpscaler",
+         Localized(@"Agrandissement de l'image", @"Picture upscaling"),
+         {{Localized(@"Normal", @"Normal"), static_cast<NSInteger>(ScreenUpscaler::None)},
+          {@"AMD FSR 1.0", static_cast<NSInteger>(ScreenUpscaler::FSR)},
+          {@"NVIDIA Image Scaling", static_cast<NSInteger>(ScreenUpscaler::NIS)}}},
         {@"asyncShaders",
          Localized(@"Moins de saccades (effets affichés plus tard)",
                    @"Less stutter (effects show later)"),

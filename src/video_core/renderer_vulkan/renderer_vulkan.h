@@ -4,6 +4,10 @@
 
 #pragma once
 
+#include <array>
+#include <memory>
+#include <span>
+
 #include "common/common_types.h"
 #include "common/math_util.h"
 #include "video_core/renderer_base.h"
@@ -16,6 +20,7 @@
 #include "video_core/renderer_vulkan/vk_rasterizer.h"
 #include "video_core/renderer_vulkan/vk_render_manager.h"
 #include "video_core/renderer_vulkan/vk_scheduler.h"
+#include "video_core/renderer_vulkan/vk_screen_upscaler.h"
 
 namespace Core {
 class System;
@@ -51,6 +56,16 @@ struct ScreenInfo {
     TextureInfo texture;
     Common::Rectangle<f32> texcoords;
     vk::ImageView image_view;
+    /// Part of image_view that holds the screen in texels, empty for the LCD fill color
+    Common::Rectangle<u32> src_rect;
+};
+
+/// A screen ready to be drawn, either as is or already scaled to its size in the window
+struct DisplayInfo {
+    vk::ImageView image_view;
+    Common::Rectangle<f32> texcoords;
+    f32 width;
+    f32 height;
 };
 
 struct PresentUniformData {
@@ -96,9 +111,17 @@ private:
     void ConfigureRenderPipeline();
     void PrepareRendertarget();
     void LimitFramesAheadOfGpu() override;
+#ifndef HAVE_LIBRETRO
+    void WaitForLowLatency() override;
+#endif
     void RenderScreenshot();
     void RenderScreenshotWithStagingCopy();
     bool TryRenderScreenshotWithHostMemory();
+    /// Prepares the images of the screens to draw, scaling them up if enabled in the settings
+    void PrepareDisplayInfos(const Layout::FramebufferLayout& layout);
+    void UpscaleScreen(DisplayInfo& display_info, u32 screen_id, float width, float height,
+                       Layout::DisplayOrientation orientation);
+    vk::DescriptorSet CommitPresentSet(std::span<const DisplayInfo, 3> infos);
     void PrepareDraw(Frame* frame, const Layout::FramebufferLayout& layout);
     void RenderToWindow(PresentWindow& window, const Layout::FramebufferLayout& layout,
                         bool flipped);
@@ -147,6 +170,11 @@ private:
     u32 current_pipeline = 0;
 
     std::array<ScreenInfo, 3> screen_infos{};
+    std::array<DisplayInfo, 3> main_display_infos{};
+    std::array<DisplayInfo, 3> additional_display_infos{};
+    /// Infos of the screens being drawn, one of the two above
+    std::span<const DisplayInfo, 3> display_infos{main_display_infos};
+    std::unique_ptr<ScreenUpscaler> screen_upscaler;
     PresentUniformData draw_info{};
     vk::ClearColorValue clear_color{};
 
@@ -157,6 +185,7 @@ private:
     bool isSecondaryWindow;
     bool secondaryWindowEnabled;
     bool screenRendered;
+    bool main_window_presented{};
     u64 previous_game_frame_tick{};
 };
 

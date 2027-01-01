@@ -97,6 +97,11 @@ public:
         return master_semaphore.get();
     }
 
+    /// Sets the frame that the next submissions belong to for NVIDIA Reflex, or 0
+    void SetLatencyFrame(u64 frame) noexcept {
+        latency_frame = frame;
+    }
+
     std::mutex submit_mutex;
 
 private:
@@ -200,6 +205,7 @@ private:
     std::vector<std::unique_ptr<CommandChunk>> chunk_reserve;
     vk::CommandBuffer current_cmdbuf;
     StateFlags state{};
+    u64 latency_frame{};
     std::function<void()> on_submit;
     std::function<void()> on_dispatch;
     std::mutex execution_mutex;

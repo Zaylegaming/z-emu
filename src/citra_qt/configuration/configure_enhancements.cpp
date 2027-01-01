@@ -41,6 +41,12 @@ ConfigureEnhancements::ConfigureEnhancements(QWidget* parent)
                 updateShaders(static_cast<Settings::StereoRenderOption>(currentIndex));
             });
 
+    connect(ui->screen_upscaler_combobox, qOverload<int>(&QComboBox::currentIndexChanged), this,
+            &ConfigureEnhancements::UpdateUpscalerSharpness);
+    connect(ui->upscaler_sharpness_slider, &QSlider::valueChanged, this,
+            &ConfigureEnhancements::UpdateUpscalerSharpness);
+    UpdateUpscalerSharpness();
+
     ui->toggle_preload_textures->setEnabled(ui->toggle_custom_textures->isChecked());
     ui->toggle_async_custom_loading->setEnabled(ui->toggle_custom_textures->isChecked());
     connect(ui->toggle_custom_textures, &QCheckBox::toggled, this, [this] {
@@ -64,6 +70,10 @@ void ConfigureEnhancements::SetConfiguration() {
                                                &Settings::values.texture_filter);
         ConfigurationShared::SetHighlight(ui->widget_texture_filter,
                                           !Settings::values.texture_filter.UsingGlobal());
+        ConfigurationShared::SetPerGameSetting(ui->screen_upscaler_combobox,
+                                               &Settings::values.screen_upscaler);
+        ConfigurationShared::SetHighlight(ui->widget_screen_upscaler,
+                                          !Settings::values.screen_upscaler.UsingGlobal());
     } else {
         ui->resolution_factor_combobox->setCurrentIndex(
             Settings::values.resolution_factor.GetValue());
@@ -71,8 +81,12 @@ void ConfigureEnhancements::SetConfiguration() {
             static_cast<int>(Settings::values.antialiasing.GetValue()));
         ui->texture_filter_combobox->setCurrentIndex(
             static_cast<int>(Settings::values.texture_filter.GetValue()));
+        ui->screen_upscaler_combobox->setCurrentIndex(
+            static_cast<int>(Settings::values.screen_upscaler.GetValue()));
     }
 
+    ui->upscaler_sharpness_slider->setValue(
+        static_cast<int>(Settings::values.upscaler_sharpness.GetValue()));
     ui->render_3d_combobox->setCurrentIndex(
         static_cast<int>(Settings::values.render_3d.GetValue()));
     ui->swap_eyes_3d->setChecked(Settings::values.swap_eyes_3d.GetValue());
@@ -122,6 +136,20 @@ void ConfigureEnhancements::updateShaders(Settings::StereoRenderOption stereo_op
 #endif
 }
 
+void ConfigureEnhancements::UpdateUpscalerSharpness() {
+    // The sharpness is a part of the settings of the upscaler
+    const bool using_global =
+        !Settings::IsConfiguringGlobal() &&
+        ui->screen_upscaler_combobox->currentIndex() == ConfigurationShared::USE_GLOBAL_INDEX;
+    const auto upscaler = ConfigurationShared::GetComboboxSetting(
+        ui->screen_upscaler_combobox->currentIndex(), &Settings::values.screen_upscaler);
+    const bool is_enabled = ui->widget_screen_upscaler->isEnabled() && !using_global &&
+                            upscaler != Settings::ScreenUpscaler::None;
+    ui->widget_upscaler_sharpness->setEnabled(is_enabled);
+    ui->upscaler_sharpness_value->setText(
+        QStringLiteral("%1 %").arg(ui->upscaler_sharpness_slider->value(), 3));
+}
+
 void ConfigureEnhancements::RetranslateUI() {
     ui->retranslateUi(this);
 }
@@ -152,6 +180,11 @@ void ConfigureEnhancements::ApplyConfiguration() {
                                              ui->use_integer_scaling, use_integer_scaling);
     ConfigurationShared::ApplyPerGameSetting(&Settings::values.texture_filter,
                                              ui->texture_filter_combobox);
+    ConfigurationShared::ApplyPerGameSetting(&Settings::values.screen_upscaler,
+                                             ui->screen_upscaler_combobox);
+    ConfigurationShared::ApplyPerGameSetting(
+        &Settings::values.upscaler_sharpness, ui->screen_upscaler_combobox,
+        [this](s32) { return ui->upscaler_sharpness_slider->value(); });
     ConfigurationShared::ApplyPerGameSetting(&Settings::values.dump_textures,
                                              ui->toggle_dump_textures, dump_textures);
     ConfigurationShared::ApplyPerGameSetting(&Settings::values.custom_textures,
@@ -171,6 +204,7 @@ void ConfigureEnhancements::SetupPerGameUI() {
         ui->widget_resolution->setEnabled(Settings::values.resolution_factor.UsingGlobal());
         ui->widget_antialiasing->setEnabled(Settings::values.antialiasing.UsingGlobal());
         ui->widget_texture_filter->setEnabled(Settings::values.texture_filter.UsingGlobal());
+        ui->widget_screen_upscaler->setEnabled(Settings::values.screen_upscaler.UsingGlobal());
         ui->toggle_linear_filter->setEnabled(Settings::values.filter_mode.UsingGlobal());
         ui->use_integer_scaling->setEnabled(Settings::values.use_integer_scaling.UsingGlobal());
         ui->toggle_dump_textures->setEnabled(Settings::values.dump_textures.UsingGlobal());
@@ -217,4 +251,8 @@ void ConfigureEnhancements::SetupPerGameUI() {
     ConfigurationShared::SetColoredComboBox(
         ui->texture_filter_combobox, ui->widget_texture_filter,
         static_cast<int>(Settings::values.texture_filter.GetValue(true)));
+
+    ConfigurationShared::SetColoredComboBox(
+        ui->screen_upscaler_combobox, ui->widget_screen_upscaler,
+        static_cast<int>(Settings::values.screen_upscaler.GetValue(true)));
 }

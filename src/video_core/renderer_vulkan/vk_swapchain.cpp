@@ -6,8 +6,10 @@
 #include <limits>
 #include "common/logging/log.h"
 #include "common/microprofile.h"
+#include "common/scope_exit.h"
 #include "common/settings.h"
 #include "video_core/renderer_vulkan/vk_instance.h"
+#include "video_core/renderer_vulkan/vk_low_latency.h"
 #include "video_core/renderer_vulkan/vk_swapchain.h"
 
 MICROPROFILE_DEFINE(Vulkan_Acquire, "Vulkan", "Swapchain Acquire", MP_RGB(185, 66, 245));
@@ -15,9 +17,9 @@ MICROPROFILE_DEFINE(Vulkan_Present, "Vulkan", "Swapchain Present", MP_RGB(66, 18
 
 namespace Vulkan {
 
-Swapchain::Swapchain(const Instance& instance_, u32 width, u32 height, vk::SurfaceKHR surface_,
-                     bool low_refresh_rate)
-    : instance{instance_}, surface{surface_} {
+Swapchain::Swapchain(const Instance& instance_, LowLatency& low_latency_, u32 width, u32 height,
+                     vk::SurfaceKHR surface_, bool low_refresh_rate)
+    : instance{instance_}, low_latency{low_latency_}, surface{surface_} {
     FindPresentFormat();
     SetPresentMode();
     Create(width, height, surface, low_refresh_rate);
@@ -62,7 +64,12 @@ void Swapchain::Create(u32 width_, u32 height_, vk::SurfaceKHR surface_, bool lo
     const u32 queue_family_indices_count = exclusive ? 1u : 2u;
     const vk::SharingMode sharing_mode =
         exclusive ? vk::SharingMode::eExclusive : vk::SharingMode::eConcurrent;
+    is_latency_swapchain = low_latency.NeedsLatencySwapchain();
+    const vk::SwapchainLatencyCreateInfoNV latency_info = {
+        .latencyModeEnable = VK_TRUE,
+    };
     const vk::SwapchainCreateInfoKHR swapchain_info = {
+        .pNext = is_latency_swapchain ? &latency_info : nullptr,
         .surface = surface,
         .minImageCount = image_count,
         .imageFormat = surface_format.format,
@@ -90,6 +97,10 @@ void Swapchain::Create(u32 width_, u32 height_, vk::SurfaceKHR surface_, bool lo
     } catch (vk::SystemError& err) {
         LOG_CRITICAL(Render_Vulkan, "{}", err.what());
         throw;
+    }
+
+    if (is_latency_swapchain) {
+        low_latency.SetSwapchain(swapchain);
     }
 
     SetupImages();
@@ -124,8 +135,13 @@ bool Swapchain::AcquireNextImage() {
     return !needs_recreation;
 }
 
-void Swapchain::Present() {
+void Swapchain::Present(u64 latency_frame) {
+    const vk::PresentIdKHR present_id = {
+        .swapchainCount = 1,
+        .pPresentIds = &latency_frame,
+    };
     const vk::PresentInfoKHR present_info = {
+        .pNext = is_latency_swapchain && latency_frame != 0 ? &present_id : nullptr,
         .waitSemaphoreCount = 1,
         .pWaitSemaphores = &present_ready[image_index],
         .swapchainCount = 1,
@@ -134,6 +150,8 @@ void Swapchain::Present() {
     };
 
     MICROPROFILE_SCOPE(Vulkan_Present);
+    low_latency.BeginPresent(latency_frame);
+    SCOPE_EXIT({ low_latency.EndPresent(latency_frame); });
     try {
         [[maybe_unused]] vk::Result result = instance.GetPresentQueue().presentKHR(present_info);
     } catch (vk::OutOfDateKHRError&) {
@@ -267,6 +285,7 @@ void Swapchain::SetSurfaceProperties() {
 void Swapchain::Destroy() {
     vk::Device device = instance.GetDevice();
     if (swapchain) {
+        low_latency.SetSwapchain(VK_NULL_HANDLE);
         device.destroySwapchainKHR(swapchain);
         swapchain = VK_NULL_HANDLE;
     }
