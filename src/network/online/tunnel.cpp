@@ -3,6 +3,7 @@
 // Refer to the LICENSE.txt file included.
 
 #include <array>
+#include <cstdio>
 #include <sstream>
 #include <juice/juice.h>
 #include "common/logging/log.h"
@@ -45,6 +46,7 @@ std::unique_ptr<Tunnel> Tunnel::ToMember(const IceServers& servers,
 }
 
 static void LogFromLibrary(juice_log_level_t level, const char* message) {
+    std::printf("[juice] %s\n", message);
     if (level >= JUICE_LOG_LEVEL_ERROR) {
         LOG_ERROR(Network, "{}", message);
     } else {
@@ -57,7 +59,7 @@ Tunnel::Tunnel(const IceServers& servers, std::function<void(std::string)> send_
                u16 room_port)
     : send_signal{std::move(send_signal_)}, hide_addresses{servers.hide_addresses},
       local_port{room_port} {
-    juice_set_log_level(JUICE_LOG_LEVEL_WARN);
+    juice_set_log_level(JUICE_LOG_LEVEL_VERBOSE);
     juice_set_log_handler(LogFromLibrary);
 
     socket = Socket{::socket(AF_INET, SOCK_DGRAM, 0)};
@@ -158,6 +160,7 @@ void Tunnel::SendDescription() {
 }
 
 void Tunnel::HandleSignal(const std::string& signal) {
+    std::printf("[signal] %s\n", signal.c_str());
     if (!agent || signal.empty()) {
         return;
     }
