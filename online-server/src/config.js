@@ -33,5 +33,20 @@ export const HEARTBEAT_MS = 5 * 60 * 1000;
 export const SILENCE_MS = 90 * 1000;
 /** How long a guest can take to get connected to the host. */
 export const GUEST_MS = 60 * 1000;
-/** How long the relay can be used after joining a room. Cloudflare allows 48 hours at most. */
-export const RELAY_SECONDS = 24 * 60 * 60;
+/**
+ * How long the relay can be used after joining a room. Cloudflare allows 48 hours at most, and does
+ * not count any data after that.
+ */
+export const RELAY_SECONDS = 12 * 60 * 60;
+
+// The relay of Cloudflare, see relay.js.
+/** Free per month: 1,000 GB. The limit is RELAY_LIMIT_GB, but never more than this. */
+export const RELAY_MAX_GB = 900;
+/** Any month is within these days, whatever the day on which Cloudflare starts to count. */
+export const RELAY_DAYS = 31;
+/** How often the use is checked. Cloudflare knows it after about 30 seconds. */
+export const RELAY_CHECK_MS = 2 * 60 * 1000;
+/** How long people who join share their access. A request can only take about 40 of them back. */
+export const RELAY_RENEW_MS = 20 * 60 * 1000;
+/** After this time without an answer of Cloudflare about the use, the relay is closed. */
+export const RELAY_UNKNOWN_MS = 10 * 60 * 1000;

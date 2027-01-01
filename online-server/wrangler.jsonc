@@ -9,13 +9,19 @@
   "observability": { "enabled": false },
   "vars": {
     // Tells players the address at which others can reach them.
-    "STUN_URL": "stun:stun.cloudflare.com:3478"
+    "STUN_URL": "stun:stun.cloudflare.com:3478",
+    // The relay closes before the 1,000 GB that are free per month. See src/relay.js.
+    "RELAY_LIMIT_GB": "800"
   },
   "durable_objects": {
     "bindings": [
       { "name": "LOBBY", "class_name": "Lobby" },
+      { "name": "RELAY", "class_name": "Relay" },
       { "name": "ROOMS", "class_name": "Room" }
     ]
   },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Lobby", "Room"] }]
+  "migrations": [
+    { "tag": "v1", "new_sqlite_classes": ["Lobby", "Room"] },
+    { "tag": "v2", "new_sqlite_classes": ["Relay"] }
+  ]
 }

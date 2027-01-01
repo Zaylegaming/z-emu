@@ -33,15 +33,19 @@ Z Emu uses `https://z-emu.z-emu.workers.dev`. To build one that uses yours, give
 ### Relay
 
 Without a relay, players behind some networks (mobile networks above all) cannot reach each other, and hiding the
-addresses is refused. Two secrets turn the relay of Cloudflare on. It is free up to 1,000 GB per month for the whole
-account, and then has a price.
+addresses is refused. The relay of Cloudflare needs a payment method. It is free up to 1,000 GB per month for the whole
+account, and then has a price. Cloudflare has no limit to set, so this service is the limit: it closes the relay after
+800 GB in 31 days (`RELAY_LIMIT_GB` in `wrangler.jsonc`, 900 at most), or when it cannot know how much was used. Then
+players can still join, when their networks allow a direct connection. The page of the service shows the use.
 
-1. In the dashboard of Cloudflare, create a TURN key in
-   [Realtime, TURN Server](https://dash.cloudflare.com/?to=/:account/realtime/turn). Its secret only shows once.
-2. Add its two values to the Worker as secrets, in Settings, Variables and Secrets, or with
-   `npx wrangler secret put <name>`:
-   - `TURN_KEY_ID`: the ID of the key,
-   - `TURN_KEY_API_TOKEN`: the secret of the key.
+Four values turn the relay on. Add them to the Worker as secrets, in Settings, Variables and Secrets, or with
+`npx wrangler secret put <name>`:
+
+- `TURN_KEY_ID` and `TURN_KEY_API_TOKEN`: the ID and the secret of a TURN key, which you create in
+  [Realtime, TURN Server](https://dash.cloudflare.com/?to=/:account/realtime/turn). The secret only shows once.
+- `ACCOUNT_ID`: the ID of the account, on the page Workers & Pages.
+- `ANALYTICS_TOKEN`: an [API token](https://dash.cloudflare.com/?to=/:account/api-tokens) with only the permission
+  Account Analytics, Read. The service reads the use of the relay with it.
 
 To use your own [coturn](https://github.com/coturn/coturn) instead, started with `use-auth-secret`, set `TURN_URL`
 (`turn:example.com:3478`) and `TURN_SECRET` (its `static-auth-secret`).

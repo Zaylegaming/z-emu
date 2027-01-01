@@ -151,7 +151,7 @@ export class Room extends DurableObject {
     if (message.version !== NETWORK_VERSION) {
       return this.refuse(socket, "version");
     }
-    if (message.hideAddresses && !hasRelay(this.env)) {
+    if (message.hideAddresses && !(await hasRelay(this.env))) {
       return this.refuse(socket, "no-relay");
     }
     const password = typeof message.password === "string" ? message.password : "";
@@ -224,7 +224,8 @@ export class Room extends DurableObject {
       hideAddresses: this.info.hideAddresses,
     };
     const host = this.host();
-    if (!host) {
+    // Without a relay, nobody can reach a host that hides its address.
+    if (!host || (ice.hideAddresses && ice.turn.length === 0)) {
       return this.refuse(socket, "host-away");
     }
     peer.admitted = true;

@@ -7,6 +7,7 @@ import { CODE_ALPHABET, CODE_LENGTH, NETWORK_VERSION } from "./config.js";
 import { showInvitation, showStatus } from "./pages.js";
 
 export { Lobby } from "./lobby.js";
+export { Relay } from "./relay.js";
 export { Room } from "./room.js";
 
 const error = (status, message) => Response.json({ error: message }, { status });
@@ -81,7 +82,8 @@ export default {
     }
     const lobby = env.LOBBY.getByName("lobby");
     if (url.pathname === "/") {
-      return showStatus(await lobby.list());
+      const relay = await env.RELAY.getByName("relay").getStatus();
+      return showStatus(await lobby.list(), relay);
     }
     if (url.pathname === "/lobby") {
       return listRooms(url, lobby);

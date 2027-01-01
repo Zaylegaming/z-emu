@@ -43,16 +43,19 @@ export function showInvitation(code) {
 }
 
 /** For people who open the address of the server in a browser. */
-export function showStatus(rooms) {
+export function showStatus(rooms, relay) {
   const rows = rooms.map(
     (room) =>
       `<tr><td>${escape(room.name)}${room.hasPassword ? " 🔒" : ""}</td>` +
       `<td>${room.players.length} / ${room.maxPlayers}</td></tr>`,
   );
+  const gigabytes = (bytes) => `${Math.ceil(bytes / 1e9)} Go`;
+  const use = relay && `${gigabytes(relay.used)} sur ${gigabytes(relay.limit)} en 31 jours`;
   return page(
     "Z Emu en ligne",
     `<h1>Z Emu en ligne</h1>
 <p>Le service marche. Pour jouer, ouvre Z Emu, puis le menu Multijoueur.</p>
-${rows.length > 0 ? `<p>Salons publics :</p><table>${rows.join("")}</table>` : "<p>Aucun salon public ouvert pour le moment.</p>"}`,
+${rows.length > 0 ? `<p>Salons publics :</p><table>${rows.join("")}</table>` : "<p>Aucun salon public ouvert pour le moment.</p>"}
+${relay ? `<p>Relais pour les réseaux stricts : ${use}${relay.used < relay.limit ? "" : ", fermé jusqu'à ce que ça redescende"}.</p>` : ""}`,
   );
 }
