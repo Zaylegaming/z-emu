@@ -2,6 +2,7 @@
 // Licensed under GPLv2 or any later version
 // Refer to the misc/licenses/gplv2.txt file included.
 
+#include <QCoreApplication>
 #include <QMessageBox>
 #include <QString>
 
@@ -69,8 +70,11 @@ const ConnectionError ErrorManager::NO_RELAY(
                "Uncheck \"Hide IP Addresses\" to open the room anyway."));
 
 static bool WarnMessage(const std::string& title, const std::string& text) {
-    return QMessageBox::Ok == QMessageBox::warning(nullptr, QObject::tr(title.c_str()),
-                                                   QObject::tr(text.c_str()),
+    // The translations are under the name of this namespace.
+    const auto translate = [](const std::string& source) {
+        return QCoreApplication::translate("NetworkMessage", source.c_str());
+    };
+    return QMessageBox::Ok == QMessageBox::warning(nullptr, translate(title), translate(text),
                                                    QMessageBox::Ok | QMessageBox::Cancel);
 }
 

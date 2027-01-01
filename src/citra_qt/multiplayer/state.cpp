@@ -296,9 +296,11 @@ void MultiplayerState::OnCreateRoom() {
 }
 
 bool MultiplayerState::OnCloseRoom() {
-    if (!NetworkMessage::WarnCloseRoom())
+    const auto room = Network::GetRoom().lock();
+    const bool is_hosting = room && room->GetState() == Network::Room::State::Open;
+    if (!(is_hosting ? NetworkMessage::WarnCloseRoom() : NetworkMessage::WarnDisconnect()))
         return false;
-    if (auto room = Network::GetRoom().lock()) {
+    if (room) {
         // if you are in a room, leave it
         if (auto member = Network::GetRoomMember().lock()) {
             member->Leave();

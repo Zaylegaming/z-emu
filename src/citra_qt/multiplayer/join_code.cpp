@@ -128,6 +128,10 @@ void JoinCodeWindow::OnFinished() {
     const auto member = Network::GetRoomMember().lock();
     if (member && member->IsConnected()) {
         hide();
+    } else if (password->isVisible()) {
+        // It could not be selected as long as it was disabled.
+        password->setFocus();
+        password->selectAll();
     }
 }
 
