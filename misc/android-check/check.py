@@ -120,12 +120,12 @@ def alive():
 def choose_folder(name):
     """Uses the folder picker of Android."""
     time.sleep(5)
-    if not find(name, 40):
-        # It may open somewhere else: go to the storage of the phone.
-        tap("Show roots")
+    if not find(name, 15):
+        # It opens in the last folder that was used: go back to the storage of the phone.
         device = shell("getprop ro.product.model").strip()
         if not tap(device, 8, optional=True):
-            tap("Internal storage")
+            tap("Show roots")
+            tap(device)
     tap(name)
     tap("Use this folder")
     tap("Allow")
