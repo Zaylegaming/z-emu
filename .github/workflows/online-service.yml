@@ -1,0 +1,97 @@
+# Plays on the service that Z Emu uses, between two computers that only share the internet.
+name: Online service
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "versions-*"]
+    paths:
+      - ".github/workflows/online-service.yml"
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  player:
+    runs-on: ubuntu-latest
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_COMPILERCHECK: content
+      CCACHE_SLOPPINESS: time_macros
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: actions/cache/restore@v5
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: player-${{ github.sha }}
+          restore-keys: player-
+      - name: Install tools
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ccache ninja-build
+      - name: Build
+        run: |
+          misc/network-player.sh build/player
+          mkdir online-service-player
+          cp build/player/bin/Release/network_player online-service-player/
+          grep -o 'ONLINE_SERVICE_URL "https://[^"]*' CMakeLists.txt | cut -d'"' -f2 > online-service-player/address.txt
+          cat online-service-player/address.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: online-service-player
+          path: online-service-player/
+
+  host:
+    needs: player
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: online-service-player
+      - name: Invite
+        run: |
+          chmod +x network_player
+          Z_EMU_ONLINE_SERVICE="$(cat address.txt)" nohup ./network_player host Camille 480 > host.txt 2>&1 &
+          for i in $(seq 30); do grep -q "^code: " host.txt && break; sleep 1; done
+          cat host.txt
+          mkdir code
+          grep "^code: " host.txt | cut -d' ' -f2 > code/code.txt
+      - name: Join from the same computer
+        run: |
+          Z_EMU_ONLINE_SERVICE="$(cat address.txt)" ./network_player join Nearby 5 "$(cat code/code.txt)"
+          grep "^players: .*Nearby" host.txt
+      - uses: actions/upload-artifact@v7
+        with:
+          name: online-service-code
+          path: code/
+      - name: Wait for the other computer
+        run: |
+          for i in $(seq 60); do grep -q "^players: .*Faraway" host.txt && break; sleep 5; done
+          cat host.txt
+          grep -q "^players: .*Faraway" host.txt
+
+  guest:
+    needs: player
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: online-service-player
+      - name: Wait for the invitation
+        run: |
+          for i in $(seq 60); do
+            gh run download ${{ github.run_id }} -R ${{ github.repository }} -n online-service-code && break
+            sleep 5
+          done
+          cat code.txt
+      - name: Join from another computer
+        run: |
+          chmod +x network_player
+          Z_EMU_ONLINE_SERVICE="$(cat address.txt)" ./network_player join Faraway 20 "$(cat code.txt)"
