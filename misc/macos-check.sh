@@ -59,12 +59,13 @@ lipo -info "$binary" || status=1
 limit 120 codesign --verify --deep --strict --verbose=2 "$app" || status=1
 otool -L "$binary"
 
-game="$here/ios-check/lenny.3dsx"
-game="$here/ios-check/lenny.3dsx"
+game="$here/test-programs/lenny.3dsx"
 # The sound of an online Mac may not answer, and the app waits for it.
 configure 1
 try menu arm64
 try game arm64 "$game"
+try gba arm64 "$here/test-programs/gbatest.gba"
+try nds arm64 "$here/test-programs/dstest.nds"
 # There may be no right to take pictures of the screen, so the app records a video too.
 try video arm64 --dump-video "$out/video.webm" "$game"
 if arch -x86_64 /usr/bin/true; then

@@ -15,6 +15,8 @@ final class CheckTests: XCTestCase {
     private func launch(_ arguments: [String]) {
         XCUIDevice.shared.orientation = .portrait
         app.launchArguments = ["-AppleLanguages", "(fr)", "-sound", "NO", "-flushLog", "YES"] + arguments
+        // See run.sh.
+        app.launchEnvironment = ["MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS": "0"]
         app.launch()
     }
 

@@ -9,6 +9,10 @@ out="$(cd "$2" && pwd)"
 here="$(cd "$(dirname "$0")" && pwd)"
 id=org.z-emu.zemu
 
+# The graphics of an online Mac stop with an error in the driver (AppleParavirtGPU) when a program
+# in the simulator uses argument buffers. MoltenVK can do without them. This only changes the check.
+export SIMCTL_CHILD_MVK_CONFIG_USE_METAL_ARGUMENT_BUFFERS=0
+
 # Stops a command that takes more than the given number of seconds.
 limit() {
     perl -e 'alarm shift; exec @ARGV or exit 127' "$@"
@@ -47,7 +51,7 @@ collect() {
     cp ~/Library/Logs/DiagnosticReports/{z-emu,SimMetalHost,MTL}* "$out/" || true
 }
 trap collect EXIT
-cp "$here"/*.3dsx "$data/Documents/Jeux/"
+cp "$here"/../test-programs/*.{3dsx,gba,nds} "$data/Documents/Jeux/"
 
 status=0
 project="$(mktemp -d)"
@@ -63,12 +67,11 @@ xcrun xcresulttool export attachments --path "$project/result.xcresult" \
 
 # The same program with other settings, to compare. This also keeps the messages of MoltenVK.
 compare() {
-    local name="$1" arguments="$2"
-    shift 2
-    env SIMCTL_CHILD_MVK_CONFIG_LOG_LEVEL=3 "$@" perl -e 'alarm shift; exec @ARGV or exit 127' 90 \
+    local name="$1" arguments="$2" game="${3:-lenny.3dsx}"
+    env SIMCTL_CHILD_MVK_CONFIG_LOG_LEVEL=3 perl -e 'alarm shift; exec @ARGV or exit 127' 90 \
         xcrun simctl launch --terminate-running-process --stdout="$out/$name-out.txt" \
         --stderr="$out/$name.txt" "$device" $id -sound NO -flushLog YES -showSpeed YES \
-        $arguments -game lenny.3dsx || true
+        $arguments -game "$game" || true
     sleep 22
     picture "$name" || true
     cp "$data/Documents/Données/log/z_emu_log.txt" "$out/$name-log.txt" || true
@@ -77,6 +80,9 @@ compare plain ""
 compare no-hw-shaders "-hwShaders NO"
 compare no-async "-asyncShaders NO"
 compare no-hw-shaders-again "-hwShaders NO"
+# The other consoles.
+compare gba "" gbatest.gba
+compare nds "" dstest.nds
 
 # Sound last: the system stops apps that play sound when there is no output.
 launch -game lenny.3dsx || true

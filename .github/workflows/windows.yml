@@ -1,0 +1,105 @@
+name: Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "versions-*"]
+    paths-ignore:
+      - "**.md"
+      - "src/android/**"
+      - "src/ios/**"
+      - "dist/apple/**"
+      - ".github/workflows/android.yml"
+      - ".github/workflows/ios.yml"
+      - ".github/workflows/macos.yml"
+      - "misc/android-check/**"
+      - "misc/ios-check/**"
+      - "misc/macos-check.sh"
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: opensauce04/azahar-build-environment:latest
+      options: -u 1001
+    defaults:
+      run:
+        shell: bash
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_COMPILERCHECK: content
+      CCACHE_SLOPPINESS: time_macros
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: actions/cache/restore@v5
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: windows-${{ github.sha }}
+          restore-keys: windows-
+      - name: Build
+        run: ./.ci/win-mxe.sh
+      # Even after a failure, so that the next run only compiles the rest.
+      - uses: actions/cache/save@v5
+        if: always()
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: windows-${{ github.sha }}
+      - name: Pack
+        run: |
+          mkdir -p artifacts tests
+          mv build/bundle artifacts/Z-Emu-windows
+          cp build/bin/Release/tests.exe tests/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Z-Emu-windows
+          path: artifacts/
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows-tests
+          path: tests/
+          retention-days: 3
+
+  check:
+    needs: build
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/download-artifact@v7
+        with:
+          name: Z-Emu-windows
+          path: app
+      - uses: actions/download-artifact@v7
+        with:
+          name: windows-tests
+          path: tests
+      - name: Automatic tests
+        shell: pwsh
+        run: |
+          Copy-Item app\Z-Emu-windows\*.dll tests
+          .\tests\tests.exe
+      - name: Get Mesa
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download -R pal1000/mesa-dist-win -p 'mesa3d-*-release-msvc.7z' -O mesa.7z
+          7z x -omesa mesa.7z > /dev/null
+      - name: Check the app
+        if: always()
+        shell: pwsh
+        run: ./misc/windows-check.ps1 app\Z-Emu-windows mesa\x64 check
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: windows-check
+          path: check/
+          if-no-files-found: ignore
