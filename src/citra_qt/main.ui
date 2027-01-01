@@ -189,6 +189,9 @@
     <property name="title">
      <string>Multiplayer</string>
     </property>
+    <addaction name="action_Invite_Friends"/>
+    <addaction name="action_Join_With_Code"/>
+    <addaction name="separator"/>
     <addaction name="action_View_Lobby"/>
     <addaction name="action_Start_Room"/>
     <addaction name="action_Connect_To_Room"/>
@@ -551,6 +554,16 @@
    </property>
    <property name="text">
     <string>Browse Public Rooms</string>
+   </property>
+  </action>
+  <action name="action_Invite_Friends">
+   <property name="text">
+    <string>Invite Friends...</string>
+   </property>
+  </action>
+  <action name="action_Join_With_Code">
+   <property name="text">
+    <string>Join with a Code...</string>
    </property>
   </action>
   <action name="action_Start_Room">

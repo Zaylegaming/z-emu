@@ -11,6 +11,7 @@
 #include <thread>
 #include "common/logging/log.h"
 #include "enet/enet.h"
+#include "network/online/online.h"
 #include "network/packet.h"
 #include "network/room.h"
 #include "network/verify_user.h"
@@ -53,6 +54,27 @@ public:
 
     RoomImpl()
         : NintendoOUI{0x00, 0x1F, 0x32, 0x00, 0x00, 0x00}, random_gen(std::random_device()()) {}
+
+    std::shared_ptr<OnlineHost> online; ///< Set while people can join from the internet.
+    mutable std::mutex online_mutex;    ///< Mutex for the pointer above
+
+    std::shared_ptr<OnlineHost> GetOnline() const {
+        std::lock_guard lock(online_mutex);
+        return online;
+    }
+
+    /// Returns the address of a member, or a name that stands for it if they came through the
+    /// internet with a code.
+    std::string GetAddress(const ENetPeer* peer) const {
+        if (const auto online_host = GetOnline()) {
+            if (std::string name = online_host->GetAddressName(peer->address.port); !name.empty()) {
+                return name;
+            }
+        }
+        char ip[256]{};
+        enet_address_get_host_ip(&peer->address, ip, sizeof(ip) - 1);
+        return ip;
+    }
 
     /// Thread that receives and dispatches network packets
     std::unique_ptr<std::thread> room_thread;
@@ -392,9 +414,7 @@ void Room::RoomImpl::HandleJoinRequest(const ENetEvent* event) {
         }
 
         // Check IP ban
-        char ip_raw[256];
-        enet_address_get_host_ip(&event->peer->address, ip_raw, sizeof(ip_raw) - 1);
-        ip = ip_raw;
+        ip = GetAddress(event->peer);
 
         if (std::find(ip_ban_list.begin(), ip_ban_list.end(), ip) != ip_ban_list.end()) {
             SendUserBanned(event->peer);
@@ -448,9 +468,7 @@ void Room::RoomImpl::HandleModKickPacket(const ENetEvent* event) {
 
         username = target_member->user_data.username;
 
-        char ip_raw[256];
-        enet_address_get_host_ip(&target_member->peer->address, ip_raw, sizeof(ip_raw) - 1);
-        ip = ip_raw;
+        ip = GetAddress(target_member->peer);
 
         enet_peer_disconnect(target_member->peer, 0);
         members.erase(target_member);
@@ -491,9 +509,7 @@ void Room::RoomImpl::HandleModBanPacket(const ENetEvent* event) {
         nickname = target_member->nickname;
         username = target_member->user_data.username;
 
-        char ip_raw[256];
-        enet_address_get_host_ip(&target_member->peer->address, ip_raw, sizeof(ip_raw) - 1);
-        ip = ip_raw;
+        ip = GetAddress(target_member->peer);
 
         enet_peer_disconnect(target_member->peer, 0);
         members.erase(target_member);
@@ -991,10 +1007,7 @@ void Room::RoomImpl::HandleClientDisconnection(ENetPeer* client) {
         if (member != members.end()) {
             nickname = member->nickname;
             username = member->user_data.username;
-
-            char ip_raw[256];
-            enet_address_get_host_ip(&member->peer->address, ip_raw, sizeof(ip_raw) - 1);
-            ip = ip_raw;
+            ip = GetAddress(member->peer);
 
             members.erase(member);
         }
@@ -1031,6 +1044,10 @@ bool Room::Create(const std::string& name, const std::string& description,
     if (!room_impl->server) {
         return false;
     }
+    if (server_port == 0) {
+        enet_socket_get_address(room_impl->server->socket, &address);
+        server_port = address.port;
+    }
     room_impl->state = State::Open;
 
     room_impl->room_information.name = name;
@@ -1041,7 +1058,8 @@ bool Room::Create(const std::string& name, const std::string& description,
     room_impl->room_information.preferred_game_id = preferred_game_id;
     room_impl->room_information.host_username = host_username;
     room_impl->password = password;
-    room_impl->verify_backend = std::move(verify_backend);
+    room_impl->verify_backend = verify_backend ? std::move(verify_backend)
+                                               : std::make_unique<VerifyUser::NullBackend>();
     room_impl->username_ban_list = ban_list.first;
     room_impl->ip_ban_list = ban_list.second;
 
@@ -1055,6 +1073,28 @@ Room::State Room::GetState() const {
 
 const RoomInformation& Room::GetRoomInformation() const {
     return room_impl->room_information;
+}
+
+OnlineError Room::GoOnline(bool is_listed, bool hide_addresses) {
+    OnlineError error;
+    std::shared_ptr<OnlineHost> online = OnlineHost::Create(
+        {
+            .room = room_impl->room_information,
+            .password = room_impl->password,
+            .room_port = room_impl->room_information.port,
+            .is_listed = is_listed,
+            .hide_addresses = hide_addresses,
+            .get_members = [this] { return GetRoomMemberList(); },
+        },
+        error);
+    std::lock_guard lock(room_impl->online_mutex);
+    room_impl->online = std::move(online);
+    return error;
+}
+
+std::string Room::GetOnlineCode() const {
+    const auto online = room_impl->GetOnline();
+    return online ? online->GetCode() : "";
 }
 
 std::string Room::GetVerifyUID() const {
@@ -1096,6 +1136,12 @@ void Room::Destroy() {
     room_impl->state = State::Closed;
     room_impl->room_thread->join();
     room_impl->room_thread.reset();
+    {
+        // Only now, so that the members learn that the room is closed.
+        const auto online = room_impl->GetOnline();
+        std::lock_guard lock(room_impl->online_mutex);
+        room_impl->online.reset();
+    }
 
     if (room_impl->server) {
         enet_host_destroy(room_impl->server);

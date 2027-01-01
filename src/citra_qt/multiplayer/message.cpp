@@ -54,6 +54,19 @@ const ConnectionError ErrorManager::PERMISSION_DENIED(
     QT_TR_NOOP("You do not have enough permission to perform this action."));
 const ConnectionError ErrorManager::NO_SUCH_USER(QT_TR_NOOP(
     "The user you are trying to kick/ban could not be found.\nThey may have left the room."));
+const ConnectionError ErrorManager::ROOM_NOT_FOUND(
+    QT_TR_NOOP("This room does not exist anymore. The host may have closed it."));
+const ConnectionError ErrorManager::SERVICE_UNAVAILABLE(
+    QT_TR_NOOP("The online service does not answer. Check your internet connection, then try "
+               "again."));
+const ConnectionError ErrorManager::HOST_UNREACHABLE(
+    QT_TR_NOOP("The host does not answer. They may have closed Z Emu or lost their internet "
+               "connection."));
+const ConnectionError ErrorManager::TOO_MANY_ROOMS(
+    QT_TR_NOOP("Too many rooms were opened from your connection. Please try again later."));
+const ConnectionError ErrorManager::NO_RELAY(
+    QT_TR_NOOP("The online service has no relay at the moment, so it cannot hide IP addresses. "
+               "Uncheck \"Hide IP Addresses\" to open the room anyway."));
 
 static bool WarnMessage(const std::string& title, const std::string& text) {
     return QMessageBox::Ok == QMessageBox::warning(nullptr, QObject::tr(title.c_str()),
@@ -63,6 +76,28 @@ static bool WarnMessage(const std::string& title, const std::string& text) {
 
 void ErrorManager::ShowError(const ConnectionError& e) {
     QMessageBox::critical(nullptr, tr("Error"), tr(e.GetString().c_str()));
+}
+
+void ShowError(Network::OnlineError error) {
+    switch (error) {
+    case Network::OnlineError::None:
+        break;
+    case Network::OnlineError::RoomNotCreated:
+        ErrorManager::ShowError(ErrorManager::COULD_NOT_CREATE_ROOM);
+        break;
+    case Network::OnlineError::ServiceUnavailable:
+        ErrorManager::ShowError(ErrorManager::SERVICE_UNAVAILABLE);
+        break;
+    case Network::OnlineError::TooManyRooms:
+        ErrorManager::ShowError(ErrorManager::TOO_MANY_ROOMS);
+        break;
+    case Network::OnlineError::WrongVersion:
+        ErrorManager::ShowError(ErrorManager::WRONG_VERSION);
+        break;
+    case Network::OnlineError::NoRelay:
+        ErrorManager::ShowError(ErrorManager::NO_RELAY);
+        break;
+    }
 }
 
 bool WarnCloseRoom() {

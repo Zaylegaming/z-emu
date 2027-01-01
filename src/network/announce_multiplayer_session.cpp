@@ -9,6 +9,7 @@
 #include "common/announce_multiplayer_room.h"
 #include "common/assert.h"
 #include "network/network.h"
+#include "network/online/online.h"
 
 #ifdef ENABLE_WEB_SERVICE
 #include "web_service/announce_room_json.h"
@@ -23,7 +24,7 @@ AnnounceMultiplayerSession::AnnounceMultiplayerSession(const std::string& userna
     : username(username_) {
 #ifdef ENABLE_WEB_SERVICE
     backend =
-        std::make_unique<WebService::RoomJson>(Settings::values.web_api_url.GetValue(), username,
+        std::make_unique<WebService::RoomJson>(GetOnlineServiceUrl(), username,
                                                Settings::values.network_token.GetValue());
 #else
     backend = std::make_unique<AnnounceMultiplayerRoom::NullBackend>();
@@ -144,7 +145,14 @@ void AnnounceMultiplayerSession::AnnounceMultiplayerLoop() {
 }
 
 AnnounceMultiplayerRoom::RoomList AnnounceMultiplayerSession::GetRoomList() {
+#ifdef ENABLE_WEB_SERVICE
+    // The address in the settings may have changed since the start.
+    const std::string url = GetOnlineServiceUrl();
+    return url.empty() ? AnnounceMultiplayerRoom::RoomList{}
+                       : WebService::RoomJson{url, "", ""}.GetRoomList();
+#else
     return backend->GetRoomList();
+#endif
 }
 
 bool AnnounceMultiplayerSession::IsRunning() const {
@@ -158,7 +166,7 @@ void AnnounceMultiplayerSession::UpdateCredentials(const std::string& new_userna
 
 #ifdef ENABLE_WEB_SERVICE
     backend =
-        std::make_unique<WebService::RoomJson>(Settings::values.web_api_url.GetValue(), username,
+        std::make_unique<WebService::RoomJson>(GetOnlineServiceUrl(), username,
                                                Settings::values.network_token.GetValue());
 #endif
 }

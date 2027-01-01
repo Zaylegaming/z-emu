@@ -19,6 +19,8 @@ public:
 
     void RetranslateUi();
     void UpdateIconDisplay();
+    /// Shows the code of the room, if it has one.
+    void ShowInvitation();
 
 public slots:
     void OnRoomUpdate(const Network::RoomInformation&);
@@ -30,6 +32,7 @@ signals:
     void ShowNotification();
 
 private:
+    void CopyInvitation();
     void Disconnect();
     void UpdateView();
     void SetModPerms(bool is_mod);

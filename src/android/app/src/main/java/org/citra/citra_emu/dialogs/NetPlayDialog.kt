@@ -64,6 +64,14 @@ class NetPlayDialog(context: Context) : BottomSheetDialog(context) {
                     listMultiplayer.layoutManager = LinearLayoutManager(context)
                     listMultiplayer.adapter = adapter
                     adapter.loadMultiplayerMenu()
+                    val code = NetPlayManager.netPlayGetRoomCode()
+                    if (code.isNotEmpty()) {
+                        invitation.visibility = View.VISIBLE
+                        textCode.text = code
+                    }
+                    btnShare.setOnClickListener {
+                        NetPlayManager.shareInvitation(context)
+                    }
                     btnLeave.setOnClickListener {
                         NetPlayManager.netPlayLeaveRoom()
                         dismiss()
@@ -97,6 +105,13 @@ class NetPlayDialog(context: Context) : BottomSheetDialog(context) {
                         }
                     }
 
+                    btnInvite.setOnClickListener {
+                        inviteFriends(this)
+                    }
+                    btnJoinCode.setOnClickListener {
+                        JoinCodeDialog(context).show()
+                        dismiss()
+                    }
                     btnCreate.setOnClickListener {
                         showNetPlayInputDialog(true)
                         dismiss()
@@ -106,19 +121,39 @@ class NetPlayDialog(context: Context) : BottomSheetDialog(context) {
                         dismiss()
                     }
                     btnLobbyBrowser.setOnClickListener {
-                        if (!NetPlayManager.isUsernameValid()) {
-                            Toast.makeText(
-                                it.context,
-                                it.context.getString(R.string.username_invalid),
-                                Toast.LENGTH_LONG
-                            ).show()
-                            return@setOnClickListener
-                        }
-
                         LobbyBrowser(context).show()
                         dismiss()
                     }
                 }
+            }
+        }
+    }
+
+    private fun inviteFriends(binding: DialogMultiplayerConnectBinding) {
+        val buttons = listOf(
+            binding.btnInvite,
+            binding.btnJoinCode,
+            binding.btnLobbyBrowser,
+            binding.btnCreate,
+            binding.btnJoin
+        )
+        buttons.forEach { it.isEnabled = false }
+        binding.btnInvite.setText(R.string.multiplayer_preparing_invitation)
+        NetPlayManager.inviteFriendsAsync(context) { status ->
+            if (status == NetPlayManager.NetPlayStatus.NO_ERROR) {
+                // This dialog then shows the code.
+                if (isShowing) {
+                    dismiss()
+                    NetPlayDialog(context).show()
+                }
+            } else {
+                buttons.forEach { it.isEnabled = true }
+                binding.btnInvite.setText(R.string.multiplayer_invite_friends)
+                Toast.makeText(
+                    CitraApplication.appContext,
+                    NetPlayManager.getStatusText(context, status),
+                    Toast.LENGTH_LONG
+                ).show()
             }
         }
     }
@@ -388,15 +423,6 @@ class NetPlayDialog(context: Context) : BottomSheetDialog(context) {
         }
 
         binding.btnConfirm.setOnClickListener {
-            if (!NetPlayManager.isUsernameValid()) {
-                Toast.makeText(
-                    it.context,
-                    it.context.getString(R.string.username_invalid),
-                    Toast.LENGTH_LONG
-                ).show()
-                return@setOnClickListener
-            }
-
             binding.btnConfirm.isEnabled = false
             binding.btnConfirm.text = activity.getString(R.string.disabled_button_text)
 
@@ -423,14 +449,14 @@ class NetPlayDialog(context: Context) : BottomSheetDialog(context) {
                 return@setOnClickListener
             }
 
-            if (ipAddress.length < 7 || username.length < 5) {
+            if (ipAddress.length < 7) {
                 Toast.makeText(activity, R.string.multiplayer_input_invalid, Toast.LENGTH_LONG)
                     .show()
                 binding.btnConfirm.isEnabled = true
                 binding.btnConfirm.text = activity.getString(R.string.original_button_text)
             } else {
-                Handler(Looper.getMainLooper()).post {
-                    val result = if (isCreateRoom) {
+                NetPlayManager.runAsync({
+                    if (isCreateRoom) {
                         NetPlayManager.netPlayCreateRoom(
                             ipAddress,
                             port,
@@ -444,7 +470,7 @@ class NetPlayDialog(context: Context) : BottomSheetDialog(context) {
                     } else {
                         NetPlayManager.netPlayJoinRoom(ipAddress, port, username, password)
                     }
-
+                }) { result ->
                     if (result == 0) {
                         NetPlayManager.setRoomPort(activity, portStr)
                         if (!isCreateRoom) NetPlayManager.setRoomAddress(activity, ipAddress)

@@ -3,6 +3,8 @@
 // Refer to the misc/licenses/gplv2.txt file included.
 
 #include <future>
+#include <QApplication>
+#include <QClipboard>
 #include <QColor>
 #include <QImage>
 #include <QList>
@@ -17,6 +19,7 @@
 #include "citra_qt/multiplayer/state.h"
 #include "common/logging/log.h"
 #include "network/announce_multiplayer_session.h"
+#include "network/online/online.h"
 #include "ui_client_room.h"
 
 ClientRoomWindow::ClientRoomWindow(QWidget* parent)
@@ -47,6 +50,7 @@ ClientRoomWindow::ClientRoomWindow(QWidget* parent)
         ModerationDialog dialog(this);
         dialog.exec();
     });
+    connect(ui->copy_invitation, &QPushButton::clicked, this, &ClientRoomWindow::CopyInvitation);
     connect(ui->chat, &ChatRoom::UserPinged, this, &ClientRoomWindow::ShowNotification);
     UpdateView();
 }
@@ -86,6 +90,22 @@ void ClientRoomWindow::Disconnect() {
     }
 }
 
+void ClientRoomWindow::ShowInvitation() {
+    const QString code = QString::fromStdString(Network::GetCurrentRoomCode());
+    ui->code->setText(code);
+    ui->invitation->setVisible(!code.isEmpty());
+}
+
+void ClientRoomWindow::CopyInvitation() {
+    const std::string code = Network::GetCurrentRoomCode();
+    QApplication::clipboard()->setText(
+        tr("Let's play together in Z Emu! In the Multiplayer menu, choose \"Join with a Code\" and "
+           "type %1\n%2")
+            .arg(QString::fromStdString(code),
+                 QString::fromStdString(Network::GetInvitationLink(code))));
+    ui->chat->AppendStatusMessage(tr("The invitation is copied. Paste it in a message."));
+}
+
 void ClientRoomWindow::UpdateView() {
     if (auto member = Network::GetRoomMember().lock()) {
         if (member->IsConnected()) {
@@ -99,6 +119,7 @@ void ClientRoomWindow::UpdateView() {
                                .arg(memberlist.size())
                                .arg(information.member_slots));
             ui->description->setText(QString::fromStdString(information.description));
+            ShowInvitation();
             return;
         }
     }

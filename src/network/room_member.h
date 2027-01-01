@@ -90,6 +90,9 @@ public:
         CouldNotConnect,    ///< The room is not responding to a connection attempt
         RoomIsFull,         ///< Room is already at the maximum number of players
         HostBanned,         ///< The user is banned by the host
+        RoomNotFound,       ///< No room has this code
+        ServiceUnavailable, ///< The service that finds rooms from their code does not answer
+        HostUnreachable,    ///< The room exists, but no way to its host was found
 
         // Reasons why moderation request failed
         PermissionDenied, ///< The user does not have mod permissions
@@ -151,6 +154,9 @@ public:
      */
     RoomInformation GetRoomInformation() const;
 
+    /// Returns the code of the room, or nothing if we joined it with an address.
+    std::string GetOnlineCode() const;
+
     /**
      * Returns whether we're connected to a server or not.
      */
@@ -160,6 +166,7 @@ public:
      * Attempts to join a room at the specified address and port, using the specified nickname.
      * A console ID hash is passed in to check console ID conflicts.
      * This may fail if the username or console ID is already taken.
+     * The address can also be one from GetOnlineRoomAddress, which makes the port useless.
      */
     void Join(const std::string& nickname, const std::string& console_id_hash,
               const char* server_addr = "127.0.0.1", u16 server_port = DefaultRoomPort,
@@ -266,7 +273,7 @@ public:
         std::function<void(const Room::BanList&)> callback);
 
     /**
-     * Leaves the current room.
+     * Leaves the current room, or stops joining it.
      */
     void Leave();
 
@@ -315,6 +322,12 @@ inline const char* GetErrorStr(const RoomMember::Error& e) {
         return "RoomIsFull";
     case RoomMember::Error::HostBanned:
         return "HostBanned";
+    case RoomMember::Error::RoomNotFound:
+        return "RoomNotFound";
+    case RoomMember::Error::ServiceUnavailable:
+        return "ServiceUnavailable";
+    case RoomMember::Error::HostUnreachable:
+        return "HostUnreachable";
     case RoomMember::Error::PermissionDenied:
         return "PermissionDenied";
     case RoomMember::Error::NoSuchUser:

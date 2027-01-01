@@ -156,6 +156,8 @@ add_library(citra_qt STATIC EXCLUDE_FROM_ALL
     multiplayer/host_room.cpp
     multiplayer/host_room.h
     multiplayer/host_room.ui
+    multiplayer/join_code.cpp
+    multiplayer/join_code.h
     multiplayer/lobby.cpp
     multiplayer/lobby.h
     multiplayer/lobby.ui

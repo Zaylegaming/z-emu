@@ -33,6 +33,9 @@ class LobbyBrowser(context: Context) : BottomSheetDialog(context) {
     private lateinit var adapter: LobbyRoomAdapter
     private val handler = Handler(Looper.getMainLooper())
 
+    /** What the service answered last, without the filters. */
+    private var allRooms = listOf<NetPlayManager.RoomInfo>()
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
 
@@ -86,16 +89,16 @@ class LobbyBrowser(context: Context) : BottomSheetDialog(context) {
 
         binding.clearButton.setOnClickListener {
             binding.searchText.setText("")
-            adapter.updateRooms(NetPlayManager.getPublicRooms())
+            adapter.filterAndSearch()
         }
     }
 
     private fun refreshRoomList() {
         NetPlayManager.refreshRoomListAsync { rooms ->
+            allRooms = rooms
             binding.emptyView.visibility = if (rooms.isEmpty()) View.VISIBLE else View.GONE
             binding.roomList.visibility = if (rooms.isEmpty()) View.GONE else View.VISIBLE
             binding.appbar.visibility = if (rooms.isEmpty()) View.GONE else View.VISIBLE
-            adapter.updateRooms(rooms)
             adapter.filterAndSearch()
             binding.refreshButton.isEnabled = true
             binding.progressBar.visibility = View.GONE
@@ -125,10 +128,14 @@ class LobbyBrowser(context: Context) : BottomSheetDialog(context) {
     private fun joinRoom(room: NetPlayManager.RoomInfo, password: String) {
         val username = NetPlayManager.getUsername()
 
+        binding.progressBar.visibility = View.VISIBLE
+        binding.roomList.isEnabled = false
         Thread {
             val result = NetPlayManager.netPlayJoinRoom(room.ip, room.port, username, password)
 
             handler.post {
+                binding.progressBar.visibility = View.GONE
+                binding.roomList.isEnabled = true
                 if (result == 0) {
                     dismiss()
                     NetPlayDialog(context).show()
@@ -190,11 +197,11 @@ class LobbyBrowser(context: Context) : BottomSheetDialog(context) {
             if (binding.searchText.text.toString()
                     .isEmpty() && binding.chipGroup.checkedChipId == View.NO_ID
             ) {
-                adapter.updateRooms(NetPlayManager.getPublicRooms())
+                adapter.updateRooms(allRooms)
                 return
             }
 
-            val baseList = NetPlayManager.getPublicRooms()
+            val baseList = allRooms
             val filteredList: List<NetPlayManager.RoomInfo> =
                 when (binding.chipGroup.checkedChipId) {
                     R.id.chip_hide_full -> {

@@ -1269,6 +1269,10 @@ void GMainWindow::ConnectMenuEvents() {
     connect(ui->action_Show_Status_Bar, &QAction::triggered, statusBar(), &QStatusBar::setVisible);
 
     // Multiplayer
+    connect(ui->action_Invite_Friends, &QAction::triggered, multiplayer_state,
+            &MultiplayerState::OnInviteFriends);
+    connect(ui->action_Join_With_Code, &QAction::triggered, multiplayer_state,
+            &MultiplayerState::OnJoinWithCode);
     connect(ui->action_View_Lobby, &QAction::triggered, multiplayer_state,
             &MultiplayerState::OnViewLobby);
     connect(ui->action_Start_Room, &QAction::triggered, multiplayer_state,
@@ -3177,7 +3181,7 @@ void GMainWindow::OnConfigure() {
     game_list->SetDirectoryWatcherEnabled(false);
     Settings::SetConfiguringGlobal(true);
     ConfigureDialog configureDialog(this, hotkey_registry, system, gl_renderer, physical_devices,
-                                    !multiplayer_state->IsHostingPublicRoom());
+                                    !multiplayer_state->IsHostingOnlineRoom());
     connect(&configureDialog, &ConfigureDialog::LanguageChanged, this,
             &GMainWindow::OnLanguageChanged);
     auto old_theme = UISettings::values.theme;
@@ -3209,7 +3213,7 @@ void GMainWindow::OnConfigure() {
             SetGamemodeEnabled(Settings::values.enable_gamemode.GetValue());
         }
 #endif
-        if (!multiplayer_state->IsHostingPublicRoom())
+        if (!multiplayer_state->IsHostingOnlineRoom())
             multiplayer_state->UpdateCredentials();
         emit UpdateThemedIcons();
         SyncMenuUISettings();

@@ -86,6 +86,16 @@ enum StatusMessageTypes : u8 {
     IdAddressUnbanned, ///< A username / ip address is unbanned from the room
 };
 
+/// Why a room could not be made reachable from the internet.
+enum class OnlineError {
+    None,
+    RoomNotCreated,
+    ServiceUnavailable,
+    TooManyRooms,
+    WrongVersion,
+    NoRelay, ///< The service cannot hide the addresses of the players.
+};
+
 /// This is what a server [person creating a server] would use.
 class Room final {
 public:
@@ -138,7 +148,7 @@ public:
 
     /**
      * Creates the socket for this room. Will bind to default address if
-     * server is empty string.
+     * server is empty string, and to any free port if server_port is 0.
      */
     bool Create(const std::string& name, const std::string& description = "",
                 const std::string& server = "", u16 server_port = DefaultRoomPort,
@@ -148,6 +158,12 @@ public:
                 u64 preferred_game_id = 0,
                 std::unique_ptr<VerifyUser::Backend> verify_backend = nullptr,
                 const BanList& ban_list = {});
+
+    /// Lets people join the room from the internet with a code, without opening a port.
+    OnlineError GoOnline(bool is_listed, bool hide_addresses);
+
+    /// Returns the code of the room, or nothing if it is not online.
+    std::string GetOnlineCode() const;
 
     /**
      * Sets the verification GUID of the room.

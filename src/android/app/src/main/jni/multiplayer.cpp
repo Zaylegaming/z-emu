@@ -15,6 +15,7 @@
 #include "jni/android_common/android_common.h"
 #include "multiplayer.h"
 #include "network/announce_multiplayer_session.h"
+#include "network/online/online.h"
 
 AndroidMultiplayer::AndroidMultiplayer(Core::System& system_,
                                        std::shared_ptr<Network::AnnounceMultiplayerSession> session)
@@ -107,7 +108,17 @@ bool AndroidMultiplayer::NetworkInit() {
             case Network::RoomMember::Error::ConsoleIdCollision:
                 status = NetPlayStatus::CONSOLE_ID_COLLISION;
                 break;
+            case Network::RoomMember::Error::RoomNotFound:
+                status = NetPlayStatus::ROOM_NOT_FOUND;
+                break;
+            case Network::RoomMember::Error::ServiceUnavailable:
+                status = NetPlayStatus::SERVICE_UNAVAILABLE;
+                break;
+            case Network::RoomMember::Error::HostUnreachable:
+                status = NetPlayStatus::HOST_UNREACHABLE;
+                break;
             }
+            last_error = status;
             AddNetPlayMessage(static_cast<int>(status), msg);
         });
         member->BindOnStatusMessageReceived(
@@ -176,24 +187,63 @@ NetPlayStatus AndroidMultiplayer::NetPlayCreateRoom(const std::string& ipaddress
         return NetPlayStatus::CREATE_ROOM_ERROR;
     }
 
-    // Failsafe timer to avoid joining before creation
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
-
-    member->Join(username, Service::CFG::GetConsoleIdHash(system), ipaddress.c_str(), port, 0,
-                 Network::NoPreferredMac, password);
-
-    // Failsafe timer to avoid joining before creation
-    for (int i = 0; i < 5; i++) {
-        std::this_thread::sleep_for(std::chrono::milliseconds(100));
-        if (member->GetState() == Network::RoomMember::State::Joined ||
-            member->GetState() == Network::RoomMember::State::Moderator) {
-            return NetPlayStatus::NO_ERROR;
-        }
+    if (Join(ipaddress, port, username, password) == NetPlayStatus::NO_ERROR) {
+        return NetPlayStatus::NO_ERROR;
     }
 
     // If join failed while room is created, clean up the room
     room->Destroy();
     return NetPlayStatus::CREATE_ROOM_ERROR;
+}
+
+NetPlayStatus AndroidMultiplayer::NetPlayInviteFriends(const std::string& room_name,
+                                                       const std::string& username) {
+    last_error = NetPlayStatus::NO_ERROR;
+    switch (Network::InviteFriends(room_name, username, Service::CFG::GetConsoleIdHash(system),
+                                   Network::NoPreferredMac)) {
+    case Network::OnlineError::None:
+        return WaitUntilJoined();
+    case Network::OnlineError::ServiceUnavailable:
+    case Network::OnlineError::NoRelay:
+        return NetPlayStatus::SERVICE_UNAVAILABLE;
+    case Network::OnlineError::TooManyRooms:
+        return NetPlayStatus::TOO_MANY_ROOMS;
+    case Network::OnlineError::WrongVersion:
+        return NetPlayStatus::WRONG_VERSION;
+    case Network::OnlineError::RoomNotCreated:
+        break;
+    }
+    return NetPlayStatus::CREATE_ROOM_ERROR;
+}
+
+NetPlayStatus AndroidMultiplayer::Join(const std::string& address, int port,
+                                       const std::string& username, const std::string& password) {
+    const auto member = Network::GetRoomMember().lock();
+    if (!member) {
+        return NetPlayStatus::NETWORK_ERROR;
+    }
+    last_error = NetPlayStatus::NO_ERROR;
+    member->Join(username, Service::CFG::GetConsoleIdHash(system), address.c_str(), port, 0,
+                 Network::NoPreferredMac, password);
+    return WaitUntilJoined();
+}
+
+NetPlayStatus AndroidMultiplayer::WaitUntilJoined() {
+    using namespace std::chrono_literals;
+    const auto member = Network::GetRoomMember().lock();
+    for (int i = 0; member && i < 100; ++i) {
+        if (NetPlayIsJoined()) {
+            return NetPlayStatus::NO_ERROR;
+        }
+        if (!member->IsConnected()) {
+            // The reason comes right after the new state.
+            std::this_thread::sleep_for(50ms);
+            break;
+        }
+        std::this_thread::sleep_for(50ms);
+    }
+    const NetPlayStatus error = last_error;
+    return error == NetPlayStatus::NO_ERROR ? NetPlayStatus::COULD_NOT_CONNECT : error;
 }
 
 NetPlayStatus AndroidMultiplayer::NetPlayJoinRoom(const std::string& ipaddress, int port,
@@ -208,22 +258,7 @@ NetPlayStatus AndroidMultiplayer::NetPlayJoinRoom(const std::string& ipaddress, 
         return NetPlayStatus::ALREADY_IN_ROOM;
     }
 
-    member->Join(username, Service::CFG::GetConsoleIdHash(system), ipaddress.c_str(), port, 0,
-                 Network::NoPreferredMac, password);
-
-    // Wait a bit for the connection and join process to complete
-    std::this_thread::sleep_for(std::chrono::milliseconds(500));
-
-    if (member->GetState() == Network::RoomMember::State::Joined ||
-        member->GetState() == Network::RoomMember::State::Moderator) {
-        return NetPlayStatus::NO_ERROR;
-    }
-
-    if (!member->IsConnected()) {
-        return NetPlayStatus::COULD_NOT_CONNECT;
-    }
-
-    return NetPlayStatus::WRONG_PASSWORD;
+    return Join(ipaddress, port, username, password);
 }
 
 void AndroidMultiplayer::NetPlaySendMessage(const std::string& msg) {
@@ -344,7 +379,7 @@ std::vector<std::string> AndroidMultiplayer::NetPlayGetPublicRooms() {
                                 room.preferred_game);
 
             for (const auto& member : room.members) {
-                room_list.push_back("MEMBER|" + room.name + "|" + member.username + "|" +
+                room_list.push_back("MEMBER|" + room.ip + "|" + member.username + "|" +
                                     member.nickname + "|" + std::to_string(member.game_id) + "|" +
                                     member.game_name);
             }

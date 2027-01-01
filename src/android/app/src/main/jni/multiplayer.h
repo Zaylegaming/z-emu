@@ -7,6 +7,7 @@
 // Refer to the misc/licenses/gplv2.txt file included.
 
 #pragma once
+#include <atomic>
 #include <string>
 #include <vector>
 #include <common/common_types.h>
@@ -53,6 +54,11 @@ enum class NetPlayStatus : s32 {
     ADDRESS_UNBANNED,
 
     CHAT_MESSAGE,
+
+    ROOM_NOT_FOUND,
+    SERVICE_UNAVAILABLE,
+    HOST_UNREACHABLE,
+    TOO_MANY_ROOMS,
 };
 
 class AndroidMultiplayer {
@@ -76,6 +82,9 @@ public:
 
     NetPlayStatus NetPlayJoinRoom(const std::string& ipaddress, int port,
                                   const std::string& username, const std::string& password);
+
+    /// Opens a room that friends can join with its code. Can take a few seconds.
+    NetPlayStatus NetPlayInviteFriends(const std::string& room_name, const std::string& username);
 
     std::vector<std::string> NetPlayRoomInfo();
 
@@ -104,7 +113,13 @@ public:
     void UpdateCredentials();
 
 private:
+    /// Joins the room, and waits until it has accepted or refused.
+    NetPlayStatus Join(const std::string& address, int port, const std::string& username,
+                       const std::string& password);
+    NetPlayStatus WaitUntilJoined();
+
     Core::System& system;
+    std::atomic<NetPlayStatus> last_error = NetPlayStatus::NO_ERROR;
     static std::unique_ptr<Network::VerifyUser::Backend> CreateVerifyBackend(bool use_validation);
     std::weak_ptr<Network::AnnounceMultiplayerSession> announce_multiplayer_session;
 };

@@ -2,13 +2,11 @@
 // Licensed under GPLv2 or any later version
 // Refer to the misc/licenses/gplv2.txt file included.
 
-#include <future>
 #include <limits>
 #include <QColor>
 #include <QImage>
 #include <QList>
 #include <QLocale>
-#include <QMessageBox>
 #include <QMetaType>
 #include <QTime>
 #include <QtConcurrent/QtConcurrentRun>
@@ -21,16 +19,16 @@
 #include "common/logging/log.h"
 #include "core/hle/service/cfg/cfg.h"
 #include "core/hle/service/fs/archive.h"
-#include "network/announce_multiplayer_session.h"
+#include "network/network.h"
+#include "network/online/online.h"
 #include "ui_host_room.h"
-#ifdef ENABLE_WEB_SERVICE
-#include "web_service/verify_user_jwt.h"
-#endif
 
-HostRoomWindow::HostRoomWindow(Core::System& system_, QWidget* parent, QStandardItemModel* list,
-                               std::shared_ptr<Network::AnnounceMultiplayerSession> session)
+/// In the same order as the choices of the window.
+enum HostType { Public, CodeOnly, Local };
+
+HostRoomWindow::HostRoomWindow(Core::System& system_, QWidget* parent, QStandardItemModel* list)
     : QDialog(parent, Qt::WindowTitleHint | Qt::WindowCloseButtonHint | Qt::WindowSystemMenuHint),
-      ui(std::make_unique<Ui::HostRoom>()), system{system_}, announce_multiplayer_session(session) {
+      ui(std::make_unique<Ui::HostRoom>()), system{system_} {
     ui->setupUi(this);
 
     ui->username->setReadOnly(true);
@@ -51,6 +49,9 @@ HostRoomWindow::HostRoomWindow(Core::System& system_, QWidget* parent, QStandard
 
     // Connect all the widgets to the appropriate events
     connect(ui->host, &QPushButton::clicked, this, &HostRoomWindow::Host);
+    connect(ui->host_type, &QComboBox::currentIndexChanged, this, &HostRoomWindow::UpdateOptions);
+    connect(&watcher, &QFutureWatcher<Network::OnlineError>::finished, this,
+            &HostRoomWindow::OnOnline);
 
     // Restore the settings:
     ui->room_name->setText(UISettings::values.room_name);
@@ -65,6 +66,7 @@ HostRoomWindow::HostRoomWindow(Core::System& system_, QWidget* parent, QStandard
         ui->game_list->setCurrentIndex(index);
     }
     ui->room_description->setText(UISettings::values.room_description);
+    UpdateOptions();
 }
 
 HostRoomWindow::~HostRoomWindow() = default;
@@ -87,24 +89,9 @@ void HostRoomWindow::RetranslateUi() {
 }
 
 void HostRoomWindow::showEvent(QShowEvent* event) {
-    ui->username->setText(QString::fromStdString(Service::CFG::GetUsername(system)));
+    ui->username->setText(
+        QString::fromStdString(Network::MakeNickname(Service::CFG::GetUsername(system))));
     QDialog::showEvent(event);
-}
-
-std::unique_ptr<Network::VerifyUser::Backend> HostRoomWindow::CreateVerifyBackend(
-    bool use_validation) const {
-    std::unique_ptr<Network::VerifyUser::Backend> verify_backend;
-    if (use_validation) {
-#ifdef ENABLE_WEB_SERVICE
-        verify_backend =
-            std::make_unique<WebService::VerifyUserJWT>(Settings::values.web_api_url.GetValue());
-#else
-        verify_backend = std::make_unique<Network::VerifyUser::NullBackend>();
-#endif
-    } else {
-        verify_backend = std::make_unique<Network::VerifyUser::NullBackend>();
-    }
-    return verify_backend;
 }
 
 void HostRoomWindow::Host() {
@@ -140,68 +127,31 @@ void HostRoomWindow::Host() {
 
         auto game_name = ui->game_list->currentData(GameListItemPath::FullPathRole).toString();
         auto game_id = ui->game_list->currentData(GameListItemPath::ProgramIdRole).toLongLong();
-        auto port = ui->port->isModified() ? ui->port->text().toInt() : Network::DefaultRoomPort;
+        const bool is_local = ui->host_type->currentIndex() == HostType::Local;
+        // Only this device can reach the port of an online room: the others use the code.
+        const std::string address = is_local ? "" : "127.0.0.1";
+        const auto port = !is_local                ? 0
+                          : ui->port->isModified() ? ui->port->text().toInt()
+                                                   : Network::DefaultRoomPort;
         auto password = ui->password->text().toStdString();
-        const bool is_public = ui->host_type->currentIndex() == 0;
         Network::Room::BanList ban_list{};
         if (ui->load_ban_list->isChecked()) {
             ban_list = UISettings::values.ban_list;
         }
-        if (auto room = Network::GetRoom().lock()) {
-            bool created = room->Create(ui->room_name->text().toStdString(),
-                                        ui->room_description->toPlainText().toStdString(), "",
-                                        static_cast<u16>(port), password, ui->max_player->value(),
-                                        ui->username->text().toStdString(), game_name.toStdString(),
-                                        game_id, CreateVerifyBackend(is_public), ban_list);
-            if (!created) {
-                NetworkMessage::ErrorManager::ShowError(
-                    NetworkMessage::ErrorManager::COULD_NOT_CREATE_ROOM);
-                LOG_ERROR(Network, "Could not create room!");
-                ui->host->setEnabled(true);
-                return;
-            }
+        const auto room = Network::GetRoom().lock();
+        const bool created =
+            room && room->Create(ui->room_name->text().toStdString(),
+                                 ui->room_description->toPlainText().toStdString(), address,
+                                 static_cast<u16>(port), password, ui->max_player->value(),
+                                 ui->username->text().toStdString(), game_name.toStdString(),
+                                 game_id, nullptr, ban_list);
+        if (!created) {
+            NetworkMessage::ErrorManager::ShowError(
+                NetworkMessage::ErrorManager::COULD_NOT_CREATE_ROOM);
+            LOG_ERROR(Network, "Could not create room!");
+            ui->host->setEnabled(true);
+            return;
         }
-        // Start the announce session if they chose Public
-        if (is_public) {
-            if (auto session = announce_multiplayer_session.lock()) {
-                // Register the room first to ensure verify_UID is present when we connect
-                Common::WebResult result = session->Register();
-                if (result.result_code != Common::WebResult::Code::Success) {
-                    QMessageBox::warning(
-                        this, tr("Error"),
-                        tr("Failed to announce the room to the public lobby.\nDebug Message: ") +
-                            QString::fromStdString(result.result_string),
-                        QMessageBox::Ok);
-                    ui->host->setEnabled(true);
-                    if (auto room = Network::GetRoom().lock()) {
-                        room->Destroy();
-                    }
-                    return;
-                }
-                session->Start();
-            } else {
-                LOG_ERROR(Network, "Starting announce session failed");
-            }
-        }
-        std::string token;
-#ifdef ENABLE_WEB_SERVICE
-        if (is_public) {
-            WebService::Client client(Settings::values.web_api_url.GetValue(),
-                                      ui->username->text().toStdString(),
-                                      Settings::values.network_token.GetValue());
-            if (auto room = Network::GetRoom().lock()) {
-                token = client.GetExternalJWT(room->GetVerifyUID()).returned_data;
-            }
-            if (token.empty()) {
-                LOG_ERROR(WebService, "Could not get external JWT, verification may fail");
-            } else {
-                LOG_INFO(WebService, "Successfully requested external JWT: size={}", token.size());
-            }
-        }
-#endif
-        member->Join(ui->username->text().toStdString(), Service::CFG::GetConsoleIdHash(system),
-                     "127.0.0.1", static_cast<u16>(port), 0,
-                     Service::CFG::GetConsoleMacAddress(system), password, token);
 
         // Store settings
         UISettings::values.room_name = ui->room_name->text();
@@ -214,9 +164,53 @@ void HostRoomWindow::Host() {
                                            ? ui->port->text()
                                            : QString::number(Network::DefaultRoomPort);
         UISettings::values.room_description = ui->room_description->toPlainText();
-        ui->host->setEnabled(true);
-        close();
+
+        if (is_local) {
+            JoinOwnRoom();
+            return;
+        }
+        ui->host->setText(tr("Opening..."));
+        watcher.setFuture(QtConcurrent::run(
+            [room, is_listed = ui->host_type->currentIndex() == HostType::Public,
+             hide_addresses = ui->hide_addresses->isChecked()] {
+                return room->GoOnline(is_listed, hide_addresses);
+            }));
     }
+}
+
+void HostRoomWindow::OnOnline() {
+    ui->host->setText(tr("Host Room"));
+    const Network::OnlineError error = watcher.result();
+    if (error == Network::OnlineError::None) {
+        JoinOwnRoom();
+        return;
+    }
+    ui->host->setEnabled(true);
+    if (auto room = Network::GetRoom().lock()) {
+        room->Destroy();
+    }
+    NetworkMessage::ShowError(error);
+}
+
+void HostRoomWindow::JoinOwnRoom() {
+    ui->host->setEnabled(true);
+    const auto room = Network::GetRoom().lock();
+    const auto member = Network::GetRoomMember().lock();
+    if (room && member) {
+        member->Join(ui->username->text().toStdString(), Service::CFG::GetConsoleIdHash(system),
+                     "127.0.0.1", room->GetRoomInformation().port, 0,
+                     Service::CFG::GetConsoleMacAddress(system),
+                     ui->password->text().toStdString());
+    }
+    close();
+}
+
+void HostRoomWindow::UpdateOptions() {
+    const int host_type = ui->host_type->currentIndex();
+    ui->port->setEnabled(host_type == HostType::Local);
+    ui->hide_addresses->setEnabled(host_type != HostType::Local);
+    // Strangers can join public rooms.
+    ui->hide_addresses->setChecked(host_type == HostType::Public);
 }
 
 QVariant ComboBoxProxyModel::data(const QModelIndex& idx, int role) const {

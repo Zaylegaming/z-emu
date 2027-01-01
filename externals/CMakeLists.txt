@@ -278,6 +278,20 @@ else()
     target_include_directories(enet INTERFACE ./enet/include)
 endif()
 
+# libjuice
+set(NO_TESTS ON CACHE BOOL "Disable tests build of libjuice")
+add_subdirectory(libjuice EXCLUDE_FROM_ALL)
+target_compile_definitions(juice-static PUBLIC JUICE_STATIC)
+
+# Root certificates, as a string for C++
+file(READ mozilla-ca/cacert.pem ROOT_CERTIFICATES)
+string(REPLACE "\n" "\\n\"\n\"" ROOT_CERTIFICATES "${ROOT_CERTIFICATES}")
+set(ROOT_CERTIFICATES_DIR "${CMAKE_CURRENT_BINARY_DIR}/mozilla-ca")
+file(CONFIGURE OUTPUT "${ROOT_CERTIFICATES_DIR}/root_certificates.h"
+    CONTENT "#pragma once\nconstexpr char ROOT_CERTIFICATES[] = \"${ROOT_CERTIFICATES}\";\n" @ONLY)
+add_library(mozilla-ca INTERFACE)
+target_include_directories(mozilla-ca INTERFACE "${ROOT_CERTIFICATES_DIR}")
+
 # Cubeb
 if (ENABLE_CUBEB)
     if(USE_SYSTEM_CUBEB)
