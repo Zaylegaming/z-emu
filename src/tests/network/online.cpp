@@ -3,8 +3,10 @@
 // Refer to the LICENSE.txt file included.
 
 #include <chrono>
+#include <cstdlib>
 #include <memory>
 #include <mutex>
+#include <optional>
 #include <string>
 #include <thread>
 #include <vector>
@@ -99,8 +101,8 @@ TEST_CASE("A member joins a room through a tunnel", "[network]") {
     const auto host_end = Tunnel::ToRoom(
         servers, [&](std::string signal) { to_guest.Push(std::move(signal)); },
         room->GetRoomInformation().port);
-    const auto guest_end = Tunnel::ToMember(
-        servers, [&](std::string signal) { to_host.Push(std::move(signal)); });
+    const auto guest_end =
+        Tunnel::ToMember(servers, [&](std::string signal) { to_host.Push(std::move(signal)); });
 
     for (int i = 0; i < 500 && !(host_end->IsConnected() && guest_end->IsConnected()); ++i) {
         to_host.DeliverTo(*host_end);
@@ -127,4 +129,53 @@ TEST_CASE("A member joins a room through a tunnel", "[network]") {
     }
     REQUIRE(room->GetRoomMemberList().empty());
     Shutdown();
+}
+
+// This one needs the service on the internet. See online-server/with-service.js.
+TEST_CASE("A member joins a room with its code", "[network]") {
+    const char* service = std::getenv("Z_EMU_ONLINE_SERVICE");
+    if (!service) {
+        SKIP("Z_EMU_ONLINE_SERVICE has no address");
+    }
+    Settings::values.web_api_url = service;
+    REQUIRE(Init());
+    const auto room = GetRoom().lock();
+    REQUIRE(room->Create("Room", "", "127.0.0.1", 0, "password", 4, "Host"));
+    REQUIRE(room->GoOnline(false, false) == OnlineError::None);
+    const std::string code = room->GetOnlineCode();
+    REQUIRE(ParseRoomCode(code) == code);
+
+    const auto member = GetRoomMember().lock();
+    std::optional<RoomMember::Error> error;
+    member->BindOnError([&error](const RoomMember::Error& value) { error = value; });
+    const auto join = [&member](const std::string& room_code, const std::string& password) {
+        member->Join("Guest", "console", GetOnlineRoomAddress(room_code).c_str(), 0, 0,
+                     NoPreferredMac, password);
+        for (int i = 0; i < 500 && member->GetState() == RoomMember::State::Joining; ++i) {
+            std::this_thread::sleep_for(10ms);
+        }
+        // The error comes right after the state.
+        std::this_thread::sleep_for(50ms);
+        return member->GetState();
+    };
+    REQUIRE(join(code == "ABC234" ? "ABC235" : "ABC234", "") == RoomMember::State::Idle);
+    REQUIRE(error == RoomMember::Error::RoomNotFound);
+    REQUIRE(join(code, "wrong") == RoomMember::State::Idle);
+    REQUIRE(error == RoomMember::Error::WrongPassword);
+    error.reset();
+    REQUIRE(join(code, "password") == RoomMember::State::Joined);
+    REQUIRE(!error);
+    REQUIRE(GetCurrentRoomCode() == code);
+    REQUIRE(room->GetRoomMemberList().size() == 1);
+
+    // The guest learns that the host closes the room.
+    room->Destroy();
+    for (int i = 0; i < 1000 && member->IsConnected(); ++i) {
+        std::this_thread::sleep_for(10ms);
+    }
+    std::this_thread::sleep_for(50ms);
+    REQUIRE(!member->IsConnected());
+    REQUIRE(error == RoomMember::Error::LostConnection);
+    Shutdown();
+    Settings::values.web_api_url = "";
 }

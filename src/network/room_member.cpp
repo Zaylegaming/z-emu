@@ -31,7 +31,7 @@ public:
     std::string online_code;             ///< The code.
     mutable std::mutex online_mutex;     ///< Mutex for the code.
 
-    std::recursive_mutex join_mutex; ///< Held while joining or leaving a room.
+    std::recursive_mutex join_mutex;     ///< Held while joining or leaving a room.
     std::atomic_bool is_leaving = false; ///< Makes an online room stop looking for its host.
 
     /// Information about the clients connected to the same room as us.

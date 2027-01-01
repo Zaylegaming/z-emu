@@ -1058,8 +1058,8 @@ bool Room::Create(const std::string& name, const std::string& description,
     room_impl->room_information.preferred_game_id = preferred_game_id;
     room_impl->room_information.host_username = host_username;
     room_impl->password = password;
-    room_impl->verify_backend = verify_backend ? std::move(verify_backend)
-                                               : std::make_unique<VerifyUser::NullBackend>();
+    room_impl->verify_backend =
+        verify_backend ? std::move(verify_backend) : std::make_unique<VerifyUser::NullBackend>();
     room_impl->username_ban_list = ban_list.first;
     room_impl->ip_ban_list = ban_list.second;
 

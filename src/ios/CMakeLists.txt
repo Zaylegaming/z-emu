@@ -7,6 +7,9 @@ add_executable(citra_ios
     game_view_controller.mm
     library_view_controller.mm
     main.mm
+    multiplayer.cpp
+    multiplayer.h
+    multiplayer_view_controller.mm
     settings_view_controller.mm
     software_keyboard.mm
 )
@@ -40,6 +43,11 @@ set(IOS_RESOURCES
     "${PROJECT_SOURCE_DIR}/LICENSE.txt"
 )
 target_sources(citra_ios PRIVATE ${IOS_RESOURCES})
+
+# French texts of the questions that the system asks
+set(FRENCH_TEXTS "${DIST_DIR}/fr.lproj/InfoPlist.strings")
+set_source_files_properties("${FRENCH_TEXTS}" PROPERTIES MACOSX_PACKAGE_LOCATION "fr.lproj")
+target_sources(citra_ios PRIVATE "${FRENCH_TEXTS}")
 
 if (CMAKE_OSX_SYSROOT MATCHES "[Ss]imulator")
     set(IOS_PLATFORM_NAME "iPhoneSimulator")

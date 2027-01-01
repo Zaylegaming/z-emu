@@ -23,9 +23,8 @@ static constexpr std::chrono::seconds announce_time_interval(15);
 AnnounceMultiplayerSession::AnnounceMultiplayerSession(const std::string& username_)
     : username(username_) {
 #ifdef ENABLE_WEB_SERVICE
-    backend =
-        std::make_unique<WebService::RoomJson>(GetOnlineServiceUrl(), username,
-                                               Settings::values.network_token.GetValue());
+    backend = std::make_unique<WebService::RoomJson>(GetOnlineServiceUrl(), username,
+                                                     Settings::values.network_token.GetValue());
 #else
     backend = std::make_unique<AnnounceMultiplayerRoom::NullBackend>();
 #endif
@@ -165,9 +164,8 @@ void AnnounceMultiplayerSession::UpdateCredentials(const std::string& new_userna
     username = new_username;
 
 #ifdef ENABLE_WEB_SERVICE
-    backend =
-        std::make_unique<WebService::RoomJson>(GetOnlineServiceUrl(), username,
-                                               Settings::values.network_token.GetValue());
+    backend = std::make_unique<WebService::RoomJson>(GetOnlineServiceUrl(), username,
+                                                     Settings::values.network_token.GetValue());
 #endif
 }
 

@@ -179,6 +179,10 @@ NSString* GetStopText(ResultStatus status) {
                selector:@selector(appDidBecomeActive)
                    name:UIApplicationDidBecomeActiveNotification
                  object:nil];
+    [center addObserver:self
+               selector:@selector(roomChanged)
+                   name:RoomChangedNotification
+                 object:nil];
 }
 
 - (void)viewDidAppear:(BOOL)animated {
@@ -403,7 +407,15 @@ NSString* GetStopText(ResultStatus status) {
 }
 
 - (void)updatePause {
-    IOSFrontend::Emulation::GetInstance().SetPaused(_isMenuOpen || _isInBackground);
+    // A pause would cut the connection with the other players.
+    const bool is_menu_pausing = _isMenuOpen && !IOSFrontend::Multiplayer::GetInstance().IsInRoom();
+    IOSFrontend::Emulation::GetInstance().SetPaused(is_menu_pausing || _isInBackground);
+}
+
+- (void)roomChanged {
+    if (_isMenuOpen) {
+        [self updatePause];
+    }
 }
 
 - (void)appWillResignActive {
@@ -478,10 +490,32 @@ NSString* GetStopText(ResultStatus status) {
           [self openSpeedMenu];
         });
     }
+    add(Localized(@"Multijoueur", @"Multiplayer"), UIAlertActionStyleDefault, ^{
+      [self openMultiplayerWithCode:""];
+    });
     add(Localized(@"Quitter le jeu", @"Quit the game"), UIAlertActionStyleDestructive, ^{
       [self close];
     });
     [self presentViewController:menu animated:YES completion:nil];
+}
+
+- (void)openMultiplayerWithCode:(const std::string&)code {
+    const std::string room_code = code;
+    [self showAlert:^{
+      self->_isMenuOpen = YES;
+      [self updatePause];
+      [MultiplayerViewController presentFrom:self
+                                        code:room_code
+                                     onClose:^{
+                                       [self closeMenu];
+                                     }];
+    }];
+}
+
+- (void)showRoomMessage:(NSString*)message {
+    [self showAlert:^{
+      ShowMessage(self, Localized(@"Multijoueur", @"Multiplayer"), message, nil);
+    }];
 }
 
 - (void)openStateMenuForSaving:(BOOL)is_saving {

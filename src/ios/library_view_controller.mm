@@ -111,7 +111,13 @@ enum Section : NSInteger {
                                                       target:self
                                                       action:@selector(chooseFiles)];
     add.accessibilityLabel = Localized(@"Ajouter un jeu", @"Add a game");
-    self.navigationItem.rightBarButtonItem = add;
+    UIBarButtonItem* multiplayer =
+        [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"person.2"]
+                                         style:UIBarButtonItemStylePlain
+                                        target:self
+                                        action:@selector(openMultiplayer)];
+    multiplayer.accessibilityLabel = Localized(@"Multijoueur", @"Multiplayer");
+    self.navigationItem.rightBarButtonItems = @[ add, multiplayer ];
     UIBarButtonItem* settings =
         [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"gearshape"]
                                          style:UIBarButtonItemStylePlain
@@ -275,6 +281,10 @@ enum Section : NSInteger {
     SettingsViewController* settings =
         [[SettingsViewController alloc] initWithStyle:UITableViewStyleInsetGrouped];
     [self.navigationController pushViewController:settings animated:YES];
+}
+
+- (void)openMultiplayer {
+    [MultiplayerViewController presentFrom:self code:"" onClose:nil];
 }
 
 #pragma mark Import

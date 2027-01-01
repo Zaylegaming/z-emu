@@ -78,8 +78,8 @@ void JoinCodeWindow::showEvent(QShowEvent* event) {
         // Most of the time, people have just copied the invitation.
         const QString copied = QApplication::clipboard()->text().left(1000);
         const QString found = QString::fromStdString(Network::ParseRoomCode(copied.toStdString()));
-        const bool is_invitation = !found.isEmpty() && (copied.contains(QLatin1Char('/')) ||
-                                                        copied.trimmed() == found);
+        const bool is_invitation =
+            !found.isEmpty() && (copied.contains(QLatin1Char('/')) || copied.trimmed() == found);
         code->setText(is_invitation ? found : QString{});
         password->clear();
         password->setVisible(false);
@@ -114,8 +114,8 @@ void JoinCodeWindow::Join() {
     watcher.setFuture(QtConcurrent::run(
         [member, nickname = Network::MakeNickname(Service::CFG::GetUsername(system)),
          console_id = Service::CFG::GetConsoleIdHash(system),
-         address = Network::GetOnlineRoomAddress(
-             Network::ParseRoomCode(code->text().toStdString())),
+         address =
+             Network::GetOnlineRoomAddress(Network::ParseRoomCode(code->text().toStdString())),
          mac_address = Service::CFG::GetConsoleMacAddress(system),
          password = password->text().toStdString()] {
             member->Join(nickname, console_id, address.c_str(), 0, 0, mac_address, password);

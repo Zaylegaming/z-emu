@@ -170,9 +170,9 @@ void HostRoomWindow::Host() {
             return;
         }
         ui->host->setText(tr("Opening..."));
-        watcher.setFuture(QtConcurrent::run(
-            [room, is_listed = ui->host_type->currentIndex() == HostType::Public,
-             hide_addresses = ui->hide_addresses->isChecked()] {
+        watcher.setFuture(
+            QtConcurrent::run([room, is_listed = ui->host_type->currentIndex() == HostType::Public,
+                               hide_addresses = ui->hide_addresses->isChecked()] {
                 return room->GoOnline(is_listed, hide_addresses);
             }));
     }

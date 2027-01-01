@@ -148,8 +148,7 @@ bool Tunnel::IsUsable(const std::string& candidate) const {
 
 void Tunnel::SendDescription() {
     std::array<char, JUICE_MAX_SDP_STRING_LEN> description;
-    if (!agent ||
-        juice_get_local_description(agent, description.data(), description.size()) < 0) {
+    if (!agent || juice_get_local_description(agent, description.data(), description.size()) < 0) {
         state = State::Closed;
         return;
     }
@@ -211,9 +210,8 @@ void Tunnel::ReadLocalSocket() {
         }
         sockaddr_in sender{};
         socklen_t size = sizeof(sender);
-        const auto length =
-            ::recvfrom(socket.Get(), buffer.data(), static_cast<int>(buffer.size()), 0,
-                       reinterpret_cast<sockaddr*>(&sender), &size);
+        const auto length = ::recvfrom(socket.Get(), buffer.data(), static_cast<int>(buffer.size()),
+                                       0, reinterpret_cast<sockaddr*>(&sender), &size);
         if (length <= 0) {
             // On Windows, there are errors after writing to a port that is closed.
             continue;

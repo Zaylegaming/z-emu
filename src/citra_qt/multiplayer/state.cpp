@@ -4,8 +4,8 @@
 
 #include <QAction>
 #include <QApplication>
-#include <QIcon>
 #include <QFutureWatcher>
+#include <QIcon>
 #include <QMessageBox>
 #include <QProgressDialog>
 #include <QStandardItemModel>
@@ -267,8 +267,7 @@ void MultiplayerState::OnInviteFriends() {
             });
     const std::string nickname = Network::MakeNickname(Service::CFG::GetUsername(system));
     watcher->setFuture(QtConcurrent::run(
-        [nickname,
-         room_name = tr("Room of %1").arg(QString::fromStdString(nickname)).toStdString(),
+        [nickname, room_name = tr("Room of %1").arg(QString::fromStdString(nickname)).toStdString(),
          console_id = Service::CFG::GetConsoleIdHash(system),
          mac_address = Service::CFG::GetConsoleMacAddress(system)] {
             return Network::InviteFriends(room_name, nickname, console_id, mac_address);

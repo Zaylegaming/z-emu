@@ -9,12 +9,12 @@
 #include <map>
 #include <mutex>
 #include <optional>
-#include <queue>
 #include <random>
 #include <regex>
 #include <thread>
 #include <fmt/format.h>
 #include <json.hpp>
+#include <queue>
 #include "common/logging/log.h"
 #include "common/settings.h"
 #include "common/thread.h"
@@ -191,7 +191,8 @@ public:
     OnlineError Create() {
         auto [socket, status] = WebSocket::Connect(GetSocketUrl("/rooms/create"));
         if (!socket) {
-            return status == 429 || status == 503 ? OnlineError::TooManyRooms : OnlineError::ServiceUnavailable;
+            return status == 429 || status == 503 ? OnlineError::TooManyRooms
+                                                  : OnlineError::ServiceUnavailable;
         }
         // IDs that are not those of a game are not sent: JSON would change them.
         const u64 game_id = options.room.preferred_game_id;
