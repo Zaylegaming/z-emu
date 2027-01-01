@@ -14,7 +14,7 @@ yes | "$TOOLS/sdkmanager" --install emulator platform-tools "$IMAGE" > /dev/null
 echo no | "$TOOLS/avdmanager" create avd --force -n check -k "$IMAGE" -d pixel_6
 # The image also runs arm64 apps, by translating their code.
 "$ANDROID_HOME/emulator/emulator" -avd check -no-window -no-audio -no-boot-anim -no-snapshot \
-    -gpu swiftshader_indirect -memory 4096 -cores 4 > "$3/emulator.txt" 2>&1 &
+    -gpu swiftshader_indirect -memory 4096 -cores 4 -show-kernel > "$3/emulator.txt" 2>&1 &
 export PATH="$ANDROID_HOME/platform-tools:$PATH"
 sleep 5
 kill -0 $! || { cat "$3/emulator.txt"; exit 1; }

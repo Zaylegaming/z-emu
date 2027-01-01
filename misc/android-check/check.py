@@ -114,8 +114,8 @@ def tap(wanted, timeout=60, optional=False):
     raise RuntimeError(f"'{wanted}' is not on the screen: {[n[0] or n[1] for n in nodes()]}")
 
 
-def alive():
-    return bool(shell(f"pidof {APP}", check=False).strip())
+def process():
+    return shell(f"pidof {APP}", check=False).strip()
 
 
 def choose_folder(name, inside=False):
@@ -165,11 +165,14 @@ def play(number, game):
     say(f"game {game}")
     cards = [n for n in nodes() if n[1].endswith("id/card_game")]
     x, y = cards[number][2]
+    before = process()
     shell(f"input tap {x} {y}")
     time.sleep(25)
     count = picture(game)
-    say(f"{game}: {count} colours, running: {alive()}")
-    if not alive():
+    # Android may start the app again when it stops, so look for the same process.
+    running = process() == before
+    say(f"{game}: {count} colours, {'running' if running else 'STOPPED'}")
+    if not running:
         failures.append(f"{game}: the app stopped")
         shell(f"am start -W -n {APP}/org.citra.citra_emu.ui.main.MainActivity")
         time.sleep(6)
@@ -210,7 +213,6 @@ def main():
     shell("settings put system accelerometer_rotation 0; svc power stayon true")
     for animation in ("window_animation", "transition_animation", "animator_duration"):
         shell(f"settings put global {animation}_scale 0")
-    adb("logcat", "-c", check=False)
     first_start()
     found = texts()
     say(f"list: {found}")
@@ -221,6 +223,8 @@ def main():
         play(number, re.sub(r"\W+", "-", card[0]))
 
 
+# It is written all the time, because the emulator can stop too.
+log = subprocess.Popen(["adb", "logcat"], stdout=open(out / "logcat.txt", "wb"))
 try:
     main()
 except Exception as error:  # Keep the logs in every case.
@@ -230,7 +234,7 @@ except Exception as error:  # Keep the logs in every case.
     except Exception as second:
         print(second)
 finally:
-    (out / "logcat.txt").write_text(adb("logcat", "-d", check=False, timeout=120))
+    log.terminate()
     (out / "crash.txt").write_text(adb("logcat", "-b", "crash", "-d", check=False))
     adb("pull", "/sdcard/AAA-Data/log", str(out / "log"), check=False)
     adb("pull", "/sdcard/AAA-Data/config", str(out / "config"), check=False)
