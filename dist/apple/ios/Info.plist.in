@@ -109,6 +109,23 @@
             <string>ExtendedGamepad</string>
         </dict>
     </array>
+    <!-- Open invitations to play together -->
+    <key>CFBundleURLTypes</key>
+    <array>
+        <dict>
+            <key>CFBundleURLName</key>
+            <string>org.z-emu.zemu.invitation</string>
+            <key>CFBundleTypeRole</key>
+            <string>Viewer</string>
+            <key>CFBundleURLSchemes</key>
+            <array>
+                <string>zemu</string>
+            </array>
+        </dict>
+    </array>
+    <!-- The system asks for this when the other player is on the same Wi-Fi network -->
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Z Emu connects to your friends who play on the same Wi-Fi network.</string>
     <key>CFBundleDocumentTypes</key>
     <array>
         <dict>

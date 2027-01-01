@@ -11,6 +11,7 @@ add_executable(tests
     core/hle/kernel/hle_ipc.cpp
     core/memory/memory.cpp
     core/memory/vm_manager.cpp
+    network/online.cpp
     precompiled_headers.h
     audio_core/hle/hle.cpp
     audio_core/hle/source.cpp
@@ -33,8 +34,8 @@ if (BSD STREQUAL "NetBSD")
     disable_pax_mprotect(tests)
 endif()
 
-target_link_libraries(tests PRIVATE citra_common citra_core video_core audio_core)
-target_link_libraries(tests PRIVATE ${PLATFORM_LIBRARIES} catch2 nihstro-headers Threads::Threads)
+target_link_libraries(tests PRIVATE citra_common citra_core network video_core audio_core)
+target_link_libraries(tests PRIVATE ${PLATFORM_LIBRARIES} catch2 json-headers nihstro-headers Threads::Threads)
 
 if (ENABLE_LIBRETRO)
     target_sources(tests PRIVATE citra_libretro/video_views.cpp)
@@ -44,6 +45,10 @@ if (ENABLE_LIBRETRO)
         target_link_libraries(tests PRIVATE glad)
     endif()
 endif()
+
+# Only built when asked for. See misc/network-player.sh.
+add_executable(network_player EXCLUDE_FROM_ALL network/player.cpp)
+target_link_libraries(network_player PRIVATE citra_common network ${PLATFORM_LIBRARIES} Threads::Threads)
 
 add_test(NAME tests COMMAND tests)
 if(NOT ANDROID AND (CMAKE_SYSTEM_NAME STREQUAL CMAKE_HOST_SYSTEM_NAME))

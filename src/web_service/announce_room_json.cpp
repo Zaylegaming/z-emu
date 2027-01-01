@@ -138,7 +138,12 @@ AnnounceMultiplayerRoom::RoomList RoomJson::GetRoomList() {
     if (reply.empty()) {
         return {};
     }
-    return nlohmann::json::parse(reply).at("rooms").get<AnnounceMultiplayerRoom::RoomList>();
+    try {
+        return nlohmann::json::parse(reply).at("rooms").get<AnnounceMultiplayerRoom::RoomList>();
+    } catch (const nlohmann::detail::exception& e) {
+        LOG_ERROR(WebService, "The list of rooms is not valid: {}", e.what());
+        return {};
+    }
 }
 
 void RoomJson::Delete() {

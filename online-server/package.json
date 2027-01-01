@@ -1,0 +1,16 @@
+{
+  "name": "z-emu-online",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Helps the players of Z Emu to find each other: codes, list of public rooms",
+  "license": "GPL-2.0-or-later",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy",
+    "test": "node --test"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}

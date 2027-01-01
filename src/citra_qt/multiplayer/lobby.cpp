@@ -15,6 +15,7 @@
 #include "common/logging/log.h"
 #include "core/hle/service/cfg/cfg.h"
 #include "network/network.h"
+#include "network/online/online.h"
 #include "ui_lobby.h"
 #ifdef ENABLE_WEB_SERVICE
 #include "web_service/web_backend.h"
@@ -100,7 +101,8 @@ void Lobby::RetranslateUi() {
 }
 
 void Lobby::showEvent(QShowEvent* event) {
-    ui->nickname->setText(QString::fromStdString(Service::CFG::GetUsername(system)));
+    ui->nickname->setText(
+        QString::fromStdString(Network::MakeNickname(Service::CFG::GetUsername(system))));
     QDialog::showEvent(event);
 }
 
@@ -183,8 +185,6 @@ void Lobby::OnJoinRoom(const QModelIndex& source) {
     // TODO(jroweboy): disable widgets and display a connecting while we wait
 
     // Save settings
-    UISettings::values.ip = proxy->data(connection_index, LobbyItemHost::HostIPRole).toString();
-    UISettings::values.port = proxy->data(connection_index, LobbyItemHost::HostPortRole).toString();
     UISettings::values.multiplayer_filter_text = ui->search->text();
     UISettings::values.multiplayer_filter_games_owned = ui->games_owned->isChecked();
     UISettings::values.multiplayer_filter_hide_empty = ui->hide_empty->isChecked();

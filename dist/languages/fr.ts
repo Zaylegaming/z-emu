@@ -221,6 +221,16 @@ Cela bannira à la fois son nom du forum et son adresse IP.</translation>
         <source>Leave Room</source>
         <translation>Quitter le salon</translation>
     </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/client_room.ui"/>
+        <source>Your friends can join with this code:</source>
+        <translation>Tes amis peuvent rejoindre avec ce code :</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/client_room.ui"/>
+        <source>Copy Invitation</source>
+        <translation>Copier l&apos;invitation</translation>
+    </message>
 </context>
 <context>
     <name>ClientRoomWindow</name>
@@ -238,6 +248,18 @@ Cela bannira à la fois son nom du forum et son adresse IP.</translation>
         <location filename="../../src/citra_qt/multiplayer/client_room.cpp" line="97"/>
         <source>%1 (%2/%3 members) - connected</source>
         <translation>%1 (%2/%3 membres) - connecté</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/client_room.cpp"/>
+        <source>Let&apos;s play together in Z Emu! In the Multiplayer menu, choose &quot;Join with a Code&quot; and type %1
+%2</source>
+        <translation>On joue ensemble sur Z Emu ? Dans le menu Multijoueur, choisis « Rejoindre avec un code » et tape %1
+%2</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/client_room.cpp"/>
+        <source>The invitation is copied. Paste it in a message.</source>
+        <translation>L&apos;invitation est copiée. Colle-la dans un message.</translation>
     </message>
 </context>
 <context>
@@ -6326,6 +6348,36 @@ de démarrage.</translation>
         <source>Host Room</source>
         <translation>Héberger le salon</translation>
     </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/host_room.ui"/>
+        <source>Internet, in the public list</source>
+        <translation>Internet, dans la liste publique</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/host_room.ui"/>
+        <source>Internet, with a code only</source>
+        <translation>Internet, avec un code seulement</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/host_room.ui"/>
+        <source>Local network, with your IP address</source>
+        <translation>Réseau local, avec ton adresse IP</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/host_room.ui"/>
+        <source>Hide IP Addresses</source>
+        <translation>Masquer les adresses IP</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/host_room.ui"/>
+        <source>Strangers can join a public room. The players connect directly to you, so somebody with technical knowledge could find out your IP address. To play with friends only, choose &quot;Internet, with a code only&quot;.</source>
+        <translation>Des inconnus peuvent rejoindre un salon public. Les joueurs se connectent directement à toi, donc quelqu&apos;un qui s&apos;y connaît pourrait trouver ton adresse IP. Pour jouer seulement avec tes amis, choisis « Internet, avec un code seulement ».</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/host_room.ui"/>
+        <source>Everything goes through a relay, so that the players cannot find out the IP addresses of each other. The game can react a little slower.</source>
+        <translation>Tout passe par un relais, pour que les joueurs ne puissent pas trouver l&apos;adresse IP des autres. Le jeu peut réagir un peu moins vite.</translation>
+    </message>
 </context>
 <context>
     <name>HostRoomWindow</name>
@@ -6340,6 +6392,16 @@ de démarrage.</translation>
 Debug Message: </source>
         <translation>Échec de l&apos;annonce de la salle dans le hall d&apos;entrée public.
 Message de débogage :</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/host_room.cpp"/>
+        <source>Opening...</source>
+        <translation>Ouverture...</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/host_room.cpp"/>
+        <source>Host Room</source>
+        <translation>Héberger le salon</translation>
     </message>
 </context>
 <context>
@@ -7036,6 +7098,16 @@ Message de débogage :</translation>
         <source>Configure Current Application...</source>
         <translation>Configurer l&apos;application actuelle...</translation>
     </message>
+    <message>
+        <location filename="../../src/citra_qt/main.ui"/>
+        <source>Invite Friends...</source>
+        <translation>Inviter des amis...</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/main.ui"/>
+        <source>Join with a Code...</source>
+        <translation>Rejoindre avec un code...</translation>
+    </message>
 </context>
 <context>
     <name>MicroProfileDialog</name>
@@ -7264,6 +7336,21 @@ Message de débogage : </translation>
         <source>New Messages Received</source>
         <translation>Nouveaux messages reçus</translation>
     </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/state.cpp"/>
+        <source>Preparing the invitation...</source>
+        <translation>Préparation de l&apos;invitation...</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/state.cpp"/>
+        <source>Invite Friends</source>
+        <translation>Inviter des amis</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/state.cpp"/>
+        <source>Room of %1</source>
+        <translation>Salon de %1</translation>
+    </message>
 </context>
 <context>
     <name>NetworkMessage</name>
@@ -7400,6 +7487,36 @@ Il a peut-être quitté la salon.</translation>
         <location filename="../../src/citra_qt/multiplayer/message.cpp" line="65"/>
         <source>Error</source>
         <translation>Erreur</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/message.cpp"/>
+        <source>This room does not exist anymore. The host may have closed it.</source>
+        <translation>Ce salon n&apos;existe plus. L&apos;hôte l&apos;a peut-être fermé.</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/message.cpp"/>
+        <source>The online service does not answer. Check your internet connection, then try again.</source>
+        <translation>Le service en ligne ne répond pas. Vérifie ta connexion internet, puis réessaie.</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/message.cpp"/>
+        <source>The host does not answer. They may have closed Z Emu or lost their internet connection.</source>
+        <translation>L&apos;hôte ne répond pas. Il a peut-être fermé Z Emu ou perdu sa connexion internet.</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/message.cpp"/>
+        <source>Your network or the one of the host blocks direct connections between players. Try another network, for example the Wi-Fi at home instead of mobile data. If you are more than two, somebody else can also create the room.</source>
+        <translation>Ton réseau ou celui de l&apos;hôte bloque les connexions directes entre joueurs. Essayez un autre réseau, par exemple le Wi-Fi de la maison à la place des données mobiles. Si vous êtes plus de deux, quelqu&apos;un d&apos;autre peut aussi créer le salon.</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/message.cpp"/>
+        <source>Too many rooms were opened from your connection. Please try again later.</source>
+        <translation>Trop de salons ont été ouverts depuis ta connexion. Réessaie plus tard.</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/message.cpp"/>
+        <source>The online service has no relay at the moment, so it cannot hide IP addresses. Uncheck &quot;Hide IP Addresses&quot; to open the room anyway.</source>
+        <translation>Le service en ligne n&apos;a pas de relais pour le moment, donc il ne peut pas masquer les adresses IP. Décoche « Masquer les adresses IP » pour ouvrir le salon quand même.</translation>
     </message>
 </context>
 <context>
@@ -8171,6 +8288,64 @@ Si vous souhaitez nettoyer les fichiers restants dans l&apos;ancien emplacement 
         <location filename="../../src/citra_qt/debugger/wait_tree.cpp" line="443"/>
         <source>Wait Tree</source>
         <translation>Espace d&apos;attente</translation>
+    </message>
+</context>
+<context>
+    <name>JoinCodeWindow</name>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/join_code.cpp"/>
+        <source>Join with a Code</source>
+        <translation>Rejoindre avec un code</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/join_code.cpp"/>
+        <source>Type the code that your friend gave you, or paste the invitation.</source>
+        <translation>Tape le code donné par ton ami, ou colle l&apos;invitation.</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/join_code.cpp"/>
+        <source>This room has a password:</source>
+        <translation>Ce salon a un mot de passe :</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/join_code.cpp"/>
+        <source>Cancel</source>
+        <translation>Annuler</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/join_code.cpp"/>
+        <source>Connecting...</source>
+        <translation>Connexion...</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/join_code.cpp"/>
+        <source>Join</source>
+        <translation>Rejoindre</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/join_code.cpp"/>
+        <source>The password is not correct.</source>
+        <translation>Le mot de passe n&apos;est pas bon.</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/join_code.cpp"/>
+        <source>No room has this code. Check it, or ask for a new invitation: a code stops working once the host has closed the room.</source>
+        <translation>Aucun salon n&apos;a ce code. Vérifie-le, ou demande une nouvelle invitation : un code ne marche plus quand l&apos;hôte a fermé le salon.</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/join_code.cpp"/>
+        <source>The online service does not answer. Check your internet connection, then try again.</source>
+        <translation>Le service en ligne ne répond pas. Vérifie ta connexion internet, puis réessaie.</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/join_code.cpp"/>
+        <source>The host does not answer. Ask them whether Z Emu is still open, then try again.</source>
+        <translation>L&apos;hôte ne répond pas. Demande-lui si Z Emu est toujours ouvert, puis réessaie.</translation>
+    </message>
+    <message>
+        <location filename="../../src/citra_qt/multiplayer/join_code.cpp"/>
+        <source>Your network or the one of the host blocks direct connections between players. Try another network, for example the Wi-Fi at home instead of mobile data. If you are more than two, somebody else can also create the room.</source>
+        <translation>Ton réseau ou celui de l&apos;hôte bloque les connexions directes entre joueurs. Essayez un autre réseau, par exemple le Wi-Fi de la maison à la place des données mobiles. Si vous êtes plus de deux, quelqu&apos;un d&apos;autre peut aussi créer le salon.</translation>
     </message>
 </context>
 </TS>

@@ -55,6 +55,7 @@
 #include "jni/camera/still_image_camera.h"
 #include "jni/config.h"
 #include "network/announce_multiplayer_session.h"
+#include "network/online/online.h"
 
 #ifdef ENABLE_OPENGL
 #include "jni/emu_window/emu_window_gl.h"
@@ -1193,6 +1194,37 @@ JNIEXPORT jint JNICALL Java_org_citra_citra_1emu_utils_NetPlayManager_netPlayJoi
     jstring password) {
     return static_cast<jint>(multiplayer->NetPlayJoinRoom(
         GetJString(env, ipaddress), port, GetJString(env, username), GetJString(env, password)));
+}
+
+JNIEXPORT jint JNICALL Java_org_citra_citra_1emu_utils_NetPlayManager_netPlayInviteFriends(
+    JNIEnv* env, [[maybe_unused]] jobject obj, jstring room_name, jstring username) {
+    return static_cast<jint>(
+        multiplayer->NetPlayInviteFriends(GetJString(env, room_name), GetJString(env, username)));
+}
+
+JNIEXPORT jstring JNICALL Java_org_citra_citra_1emu_utils_NetPlayManager_netPlayGetRoomCode(
+    JNIEnv* env, [[maybe_unused]] jobject obj) {
+    return ToJString(env, Network::GetCurrentRoomCode());
+}
+
+JNIEXPORT jstring JNICALL Java_org_citra_citra_1emu_utils_NetPlayManager_netPlayParseCode(
+    JNIEnv* env, [[maybe_unused]] jobject obj, jstring text) {
+    return ToJString(env, Network::ParseRoomCode(GetJString(env, text)));
+}
+
+JNIEXPORT jstring JNICALL Java_org_citra_citra_1emu_utils_NetPlayManager_netPlayGetCodeAddress(
+    JNIEnv* env, [[maybe_unused]] jobject obj, jstring code) {
+    return ToJString(env, Network::GetOnlineRoomAddress(GetJString(env, code)));
+}
+
+JNIEXPORT jstring JNICALL Java_org_citra_citra_1emu_utils_NetPlayManager_netPlayGetInvitationLink(
+    JNIEnv* env, [[maybe_unused]] jobject obj, jstring code) {
+    return ToJString(env, Network::GetInvitationLink(GetJString(env, code)));
+}
+
+JNIEXPORT jstring JNICALL Java_org_citra_citra_1emu_utils_NetPlayManager_netPlayMakeNickname(
+    JNIEnv* env, [[maybe_unused]] jobject obj, jstring username) {
+    return ToJString(env, Network::MakeNickname(GetJString(env, username)));
 }
 
 JNIEXPORT jobjectArray JNICALL Java_org_citra_citra_1emu_utils_NetPlayManager_netPlayRoomInfo(

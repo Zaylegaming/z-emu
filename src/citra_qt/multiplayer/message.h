@@ -5,6 +5,7 @@
 #pragma once
 
 #include <utility>
+#include "network/room.h"
 
 namespace NetworkMessage {
 
@@ -45,11 +46,21 @@ public:
     static const ConnectionError CONSOLE_ID_COLLISION;
     static const ConnectionError PERMISSION_DENIED;
     static const ConnectionError NO_SUCH_USER;
+    static const ConnectionError ROOM_NOT_FOUND;
+    static const ConnectionError SERVICE_UNAVAILABLE;
+    static const ConnectionError HOST_UNREACHABLE;
+    static const ConnectionError NETWORK_BLOCKED;
+    static const ConnectionError TOO_MANY_ROOMS;
+    static const ConnectionError NO_RELAY;
     /**
      *  Shows a standard QMessageBox with a error message
      */
     static void ShowError(const ConnectionError& e);
 };
+
+/// Explains why a room could not be made reachable from the internet
+void ShowError(Network::OnlineError error);
+
 /**
  * Show a standard QMessageBox with a warning message about leaving the room
  * return true if the user wants to close the network connection

@@ -7,6 +7,7 @@
 #include <string>
 #import <UIKit/UIKit.h>
 #include "ios/emulation.h"
+#include "ios/multiplayer.h"
 
 /// Returns the text in the language of the device.
 NSString* Localized(NSString* french, NSString* english);
@@ -34,6 +35,21 @@ void ShowMessage(UIViewController* controller, NSString* title, NSString* messag
 void AskForText(UIViewController* controller, const IOSFrontend::TextRequest& request,
                 NSString* previous_text, void (^on_answer)(NSString* text));
 
+/// Sent on the main thread when the room or its players changed.
+extern NSNotificationName const RoomChangedNotification;
+
+/// Returns nothing if there is nothing to say.
+NSString* GetRoomResultText(IOSFrontend::RoomResult result);
+
+/// Invites friends, or joins them.
+@interface MultiplayerViewController : UITableViewController
+/// @param code Code of an invitation, or empty.
+/// @param on_close Called when it no longer shows. Can be nil.
++ (void)presentFrom:(UIViewController*)controller
+               code:(const std::string&)code
+            onClose:(void (^)(void))on_close;
+@end
+
 @interface LibraryViewController : UITableViewController
 /// Copies games into the app, and installs CIA files.
 - (void)importFiles:(NSArray<NSURL*>*)urls;
@@ -44,6 +60,10 @@ void AskForText(UIViewController* controller, const IOSFrontend::TextRequest& re
 
 @interface GameViewController : UIViewController
 - (instancetype)initWithPath:(const std::string&)path title:(NSString*)title;
+/// @param code Code of an invitation, or empty.
+- (void)openMultiplayerWithCode:(const std::string&)code;
+/// Shows a message over the game, which goes on.
+- (void)showRoomMessage:(NSString*)message;
 @end
 
 @class ControlsView;

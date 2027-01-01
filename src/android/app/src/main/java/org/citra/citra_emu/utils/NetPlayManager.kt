@@ -10,6 +10,7 @@ package org.citra.citra_emu.utils
 
 import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import android.os.Build
@@ -41,6 +42,21 @@ object NetPlayManager {
         password: String
     ): Int
 
+    /** Takes up to a few seconds, like [netPlayJoinRoom]: not for the main thread. */
+    external fun netPlayInviteFriends(roomName: String, username: String): Int
+
+    /** The code with which others can join the current room, or nothing. */
+    external fun netPlayGetRoomCode(): String
+
+    /** Finds the code in what somebody typed or pasted, or returns nothing. */
+    external fun netPlayParseCode(text: String): String
+
+    /** The address of a room for [netPlayJoinRoom]. */
+    external fun netPlayGetCodeAddress(code: String): String
+    external fun netPlayGetInvitationLink(code: String): String
+
+    /** Makes a name that rooms accept. */
+    private external fun netPlayMakeNickname(username: String): String
     external fun netPlayRoomInfo(): Array<String>
     external fun netPlayIsJoined(): Boolean
     external fun netPlayIsHostedRoom(): Boolean
@@ -76,8 +92,6 @@ object NetPlayManager {
     private var messageListener: ((Int, String) -> Unit)? = null
     private var adapterRefreshListener: ((Int, String) -> Unit)? = null
 
-    private val usernameRegex = Regex("^[a-zA-Z0-9._\\- ]{4,20}$")
-
     fun setOnMessageReceivedListener(listener: (Int, String) -> Unit) {
         messageListener = listener
     }
@@ -90,14 +104,14 @@ object NetPlayManager {
             val parts = data.split("|")
 
             if (parts[0] == "MEMBER" && parts.size >= 6) {
-                val roomName = parts[1]
+                val address = parts[1]
                 val member = RoomMember(
                     username = parts[2],
                     nickname = parts[3],
                     gameId = parts[4].toLongOrNull() ?: 0L,
                     gameName = parts[5]
                 )
-                rooms[roomName]?.members?.add(member)
+                rooms[address]?.members?.add(member)
             } else if (parts.size >= 9) {
                 val roomInfo = RoomInfo(
                     name = parts[0],
@@ -110,7 +124,7 @@ object NetPlayManager {
                     preferredGameId = parts[7].toLongOrNull() ?: 0L,
                     preferredGameName = parts[8]
                 )
-                rooms[roomInfo.name] = roomInfo
+                rooms[roomInfo.ip] = roomInfo
             }
         }
 
@@ -133,10 +147,49 @@ object NetPlayManager {
 
     fun getUsername(): String {
         SystemSaveGame.load()
-        return SystemSaveGame.getUsername()
+        return netPlayMakeNickname(SystemSaveGame.getUsername())
     }
 
-    fun isUsernameValid(): Boolean = getUsername().matches(usernameRegex)
+    /** Runs something that waits for the network, then hands over the result. */
+    fun runAsync(action: () -> Int, callback: (Int) -> Unit) {
+        Thread {
+            val status = action()
+            Handler(Looper.getMainLooper()).post { callback(status) }
+        }.start()
+    }
+
+    fun inviteFriendsAsync(context: Context, callback: (Int) -> Unit) {
+        val username = getUsername()
+        val roomName = context.getString(R.string.multiplayer_room_of, username)
+        runAsync({ netPlayInviteFriends(roomName, username) }, callback)
+    }
+
+    fun joinWithCodeAsync(code: String, password: String, callback: (Int) -> Unit) {
+        val username = getUsername()
+        runAsync(
+            { netPlayJoinRoom(netPlayGetCodeAddress(code), 0, username, password) },
+            callback
+        )
+    }
+
+    fun shareInvitation(context: Context) {
+        val code = netPlayGetRoomCode()
+        val text = context.getString(
+            R.string.multiplayer_invitation,
+            code,
+            netPlayGetInvitationLink(code)
+        )
+        val intent = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(
+            Intent.EXTRA_TEXT,
+            text
+        )
+        context.startActivity(
+            Intent.createChooser(intent, context.getString(R.string.multiplayer_share_invitation))
+        )
+    }
+
+    fun getStatusText(context: Context, status: Int): String =
+        formatNetPlayStatus(context, status, "")
 
     fun getRoomAddress(activity: Activity): String {
         val prefs = PreferenceManager.getDefaultSharedPreferences(activity)
@@ -171,6 +224,9 @@ object NetPlayManager {
     fun clearChat() {
         chatMessages.clear()
     }
+
+    /** Set while a dialog shows the errors itself. */
+    var isShowingErrors = false
 
     fun setChatOpen(isOpen: Boolean) {
         isChatOpen = isOpen
@@ -211,7 +267,7 @@ object NetPlayManager {
         }
 
         Handler(Looper.getMainLooper()).post {
-            if (!isChatOpen) {
+            if (!isChatOpen && !isShowingErrors && message.isNotEmpty()) {
                 Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
             }
         }
@@ -294,6 +350,22 @@ object NetPlayManager {
 
             NetPlayStatus.CHAT_MESSAGE -> msg
 
+            NetPlayStatus.ROOM_NOT_FOUND -> context.getString(R.string.multiplayer_room_not_found)
+
+            NetPlayStatus.SERVICE_UNAVAILABLE -> context.getString(
+                R.string.multiplayer_service_unavailable
+            )
+
+            NetPlayStatus.HOST_UNREACHABLE -> context.getString(
+                R.string.multiplayer_host_unreachable
+            )
+
+            NetPlayStatus.TOO_MANY_ROOMS -> context.getString(R.string.multiplayer_too_many_rooms)
+
+            NetPlayStatus.NETWORK_BLOCKED -> context.getString(
+                R.string.multiplayer_network_blocked
+            )
+
             else -> ""
         }
 
@@ -370,5 +442,10 @@ object NetPlayManager {
         const val MEMBER_BANNED = 25
         const val ADDRESS_UNBANNED = 26
         const val CHAT_MESSAGE = 27
+        const val ROOM_NOT_FOUND = 28
+        const val SERVICE_UNAVAILABLE = 29
+        const val HOST_UNREACHABLE = 30
+        const val TOO_MANY_ROOMS = 31
+        const val NETWORK_BLOCKED = 32
     }
 }

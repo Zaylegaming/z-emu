@@ -47,6 +47,7 @@ import org.citra.citra_emu.NativeLibrary
 import org.citra.citra_emu.R
 import org.citra.citra_emu.contracts.OpenFileResultContract
 import org.citra.citra_emu.databinding.ActivityMainBinding
+import org.citra.citra_emu.dialogs.JoinCodeDialog
 import org.citra.citra_emu.dialogs.NetPlayDialog
 import org.citra.citra_emu.features.input.GamepadHelper
 import org.citra.citra_emu.features.settings.model.CitraSettings
@@ -63,6 +64,7 @@ import org.citra.citra_emu.utils.CitraDirectoryUtils
 import org.citra.citra_emu.utils.DirectoryInitialization
 import org.citra.citra_emu.utils.FileBrowserHelper
 import org.citra.citra_emu.utils.InsetsHelper
+import org.citra.citra_emu.utils.NetPlayManager
 import org.citra.citra_emu.utils.PermissionsHandler
 import org.citra.citra_emu.utils.RefreshRateUtil
 import org.citra.citra_emu.utils.ThemeUtil
@@ -203,6 +205,26 @@ class MainActivity :
         }
 
         setInsets()
+
+        if (savedInstanceState == null) {
+            binding.root.post { openInvitation(intent) }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        openInvitation(intent)
+    }
+
+    /** Somebody touched an invitation to play online: zemu://join/CODE. */
+    private fun openInvitation(intent: Intent) {
+        val isReady = DirectoryInitialization.areCitraDirectoriesReady() &&
+            !PreferenceManager.getDefaultSharedPreferences(applicationContext)
+                .getBoolean(CitraSettings.PREF_FIRST_APP_LAUNCH, true)
+        val invitation = intent.data ?: return
+        if (isReady && invitation.scheme == "zemu" && !NetPlayManager.netPlayIsJoined()) {
+            JoinCodeDialog(this, invitation.toString()).show()
+        }
     }
 
     override fun onSaveInstanceState(outState: Bundle) {

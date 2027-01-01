@@ -15,6 +15,7 @@
 #include "citra_qt/uisettings.h"
 #include "core/hle/service/cfg/cfg.h"
 #include "network/network.h"
+#include "network/online/online.h"
 #include "ui_direct_connect.h"
 
 enum class ConnectionType : u8 { TraversalServer, IP };
@@ -47,7 +48,8 @@ void DirectConnectWindow::RetranslateUi() {
 }
 
 void DirectConnectWindow::showEvent(QShowEvent* event) {
-    ui->nickname->setText(QString::fromStdString(Service::CFG::GetUsername(system)));
+    ui->nickname->setText(
+        QString::fromStdString(Network::MakeNickname(Service::CFG::GetUsername(system))));
     QDialog::showEvent(event);
 }
 

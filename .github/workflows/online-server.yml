@@ -1,0 +1,23 @@
+name: Online server
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main, "versions-*"]
+    paths:
+      - "online-server/**"
+      - ".github/workflows/online-server.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: online-server
+    steps:
+      - uses: actions/checkout@v6
+      - run: npm ci
+      - run: npm test

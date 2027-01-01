@@ -58,6 +58,11 @@ jobs:
         run: ./.ci/macos-ffmpeg.sh
       - name: Build
         run: ./.ci/macos.sh
+      - name: Play online
+        if: matrix.arch == 'arm64'
+        run: |
+          npm --prefix online-server ci
+          node online-server/with-service.js build/arm64/bin/Release/tests "[network]"
       - name: Pack
         run: tar -C build/${{ matrix.arch }} -czf bundle-${{ matrix.arch }}.tar.gz bundle
       - uses: actions/upload-artifact@v7

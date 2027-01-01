@@ -4,12 +4,16 @@
 
 #include <QAction>
 #include <QApplication>
+#include <QFutureWatcher>
 #include <QIcon>
 #include <QMessageBox>
+#include <QProgressDialog>
 #include <QStandardItemModel>
+#include <QtConcurrent/QtConcurrentRun>
 #include "citra_qt/multiplayer/client_room.h"
 #include "citra_qt/multiplayer/direct_connect.h"
 #include "citra_qt/multiplayer/host_room.h"
+#include "citra_qt/multiplayer/join_code.h"
 #include "citra_qt/multiplayer/lobby.h"
 #include "citra_qt/multiplayer/message.h"
 #include "citra_qt/multiplayer/state.h"
@@ -17,6 +21,7 @@
 #include "citra_qt/util/clickable_label.h"
 #include "common/logging/log.h"
 #include "core/hle/service/cfg/cfg.h"
+#include "network/online/online.h"
 
 MultiplayerState::MultiplayerState(Core::System& system_, QWidget* parent,
                                    QStandardItemModel* game_list_model, QAction* leave_room,
@@ -86,6 +91,8 @@ void MultiplayerState::Close() {
         host_room->close();
     if (direct_connect)
         direct_connect->close();
+    if (join_code)
+        join_code->close();
     if (client_room)
         client_room->close();
     if (lobby)
@@ -113,6 +120,8 @@ void MultiplayerState::retranslateUi() {
         client_room->RetranslateUi();
     if (direct_connect)
         direct_connect->RetranslateUi();
+    if (join_code)
+        join_code->RetranslateUi();
 }
 
 void MultiplayerState::OnNetworkStateChanged(const Network::RoomMember::State& state) {
@@ -137,6 +146,9 @@ void MultiplayerState::OnNetworkStateChanged(const Network::RoomMember::State& s
 
 void MultiplayerState::OnNetworkError(const Network::RoomMember::Error& error) {
     LOG_DEBUG(Frontend, "Network Error: {}", Network::GetErrorStr(error));
+    if (join_code && join_code->HandleError(error)) {
+        return;
+    }
     switch (error) {
     case Network::RoomMember::Error::LostConnection:
         NetworkMessage::ErrorManager::ShowError(NetworkMessage::ErrorManager::LOST_CONNECTION);
@@ -168,6 +180,18 @@ void MultiplayerState::OnNetworkError(const Network::RoomMember::Error& error) {
         break;
     case Network::RoomMember::Error::HostBanned:
         NetworkMessage::ErrorManager::ShowError(NetworkMessage::ErrorManager::HOST_BANNED);
+        break;
+    case Network::RoomMember::Error::RoomNotFound:
+        NetworkMessage::ErrorManager::ShowError(NetworkMessage::ErrorManager::ROOM_NOT_FOUND);
+        break;
+    case Network::RoomMember::Error::ServiceUnavailable:
+        NetworkMessage::ErrorManager::ShowError(NetworkMessage::ErrorManager::SERVICE_UNAVAILABLE);
+        break;
+    case Network::RoomMember::Error::HostUnreachable:
+        NetworkMessage::ErrorManager::ShowError(NetworkMessage::ErrorManager::HOST_UNREACHABLE);
+        break;
+    case Network::RoomMember::Error::NetworkBlocked:
+        NetworkMessage::ErrorManager::ShowError(NetworkMessage::ErrorManager::NETWORK_BLOCKED);
         break;
     case Network::RoomMember::Error::UnknownError:
         NetworkMessage::ErrorManager::ShowError(NetworkMessage::ErrorManager::UNABLE_TO_CONNECT);
@@ -211,6 +235,55 @@ static void BringWidgetToFront(QWidget* widget) {
     widget->raise();
 }
 
+void MultiplayerState::OnInviteFriends() {
+    const auto member = Network::GetRoomMember().lock();
+    const auto room = Network::GetRoom().lock();
+    if (!member || !room || member->GetState() == Network::RoomMember::State::Joining) {
+        return;
+    }
+    if (!Network::GetCurrentRoomCode().empty()) {
+        // This window shows the code.
+        OnOpenNetworkRoom();
+        return;
+    }
+    const bool is_hosting = room->GetState() == Network::Room::State::Open;
+    if (!is_hosting && member->IsConnected() && !NetworkMessage::WarnDisconnect()) {
+        return;
+    }
+
+    auto* progress = new QProgressDialog(tr("Preparing the invitation..."), {}, 0, 0, this);
+    progress->setWindowTitle(tr("Invite Friends"));
+    progress->setWindowModality(Qt::ApplicationModal);
+    progress->setMinimumDuration(0);
+    progress->show();
+
+    auto* watcher = new QFutureWatcher<Network::OnlineError>(this);
+    connect(watcher, &QFutureWatcher<Network::OnlineError>::finished, this,
+            [this, watcher, progress] {
+                progress->deleteLater();
+                watcher->deleteLater();
+                if (watcher->result() != Network::OnlineError::None) {
+                    NetworkMessage::ShowError(watcher->result());
+                } else if (client_room) {
+                    client_room->ShowInvitation();
+                }
+            });
+    const std::string nickname = Network::MakeNickname(Service::CFG::GetUsername(system));
+    watcher->setFuture(QtConcurrent::run(
+        [nickname, room_name = tr("Room of %1").arg(QString::fromStdString(nickname)).toStdString(),
+         console_id = Service::CFG::GetConsoleIdHash(system),
+         mac_address = Service::CFG::GetConsoleMacAddress(system)] {
+            return Network::InviteFriends(room_name, nickname, console_id, mac_address);
+        }));
+}
+
+void MultiplayerState::OnJoinWithCode() {
+    if (join_code == nullptr) {
+        join_code = new JoinCodeWindow(system, this);
+    }
+    BringWidgetToFront(join_code);
+}
+
 void MultiplayerState::OnViewLobby() {
     if (lobby == nullptr) {
         lobby = new Lobby(system, this, game_list_model, announce_multiplayer_session);
@@ -220,15 +293,17 @@ void MultiplayerState::OnViewLobby() {
 
 void MultiplayerState::OnCreateRoom() {
     if (host_room == nullptr) {
-        host_room = new HostRoomWindow(system, this, game_list_model, announce_multiplayer_session);
+        host_room = new HostRoomWindow(system, this, game_list_model);
     }
     BringWidgetToFront(host_room);
 }
 
 bool MultiplayerState::OnCloseRoom() {
-    if (!NetworkMessage::WarnCloseRoom())
+    const auto room = Network::GetRoom().lock();
+    const bool is_hosting = room && room->GetState() == Network::Room::State::Open;
+    if (!(is_hosting ? NetworkMessage::WarnCloseRoom() : NetworkMessage::WarnDisconnect()))
         return false;
-    if (auto room = Network::GetRoom().lock()) {
+    if (room) {
         // if you are in a room, leave it
         if (auto member = Network::GetRoomMember().lock()) {
             member->Leave();
@@ -289,8 +364,9 @@ void MultiplayerState::OnDirectConnectToRoom() {
     BringWidgetToFront(direct_connect);
 }
 
-bool MultiplayerState::IsHostingPublicRoom() const {
-    return announce_multiplayer_session->IsRunning();
+bool MultiplayerState::IsHostingOnlineRoom() const {
+    const auto room = Network::GetRoom().lock();
+    return room && !room->GetOnlineCode().empty();
 }
 
 void MultiplayerState::UpdateCredentials() {

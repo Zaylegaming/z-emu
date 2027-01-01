@@ -68,7 +68,7 @@
            <number>2</number>
           </property>
           <property name="maximum">
-           <number>16</number>
+           <number>128</number>
           </property>
           <property name="value">
            <number>8</number>
@@ -150,6 +150,16 @@
     </layout>
    </item>
    <item>
+    <widget class="QLabel" name="address_notice">
+     <property name="text">
+      <string>Strangers can join a public room. The players connect directly to you, so somebody with technical knowledge could find out your IP address. To play with friends only, choose &quot;Internet, with a code only&quot;.</string>
+     </property>
+     <property name="wordWrap">
+      <bool>true</bool>
+     </property>
+    </widget>
+   </item>
+   <item>
     <layout class="QHBoxLayout">
      <item>
       <widget class="QCheckBox" name="load_ban_list">
@@ -158,6 +168,16 @@
        </property>
        <property name="checked">
         <bool>true</bool>
+       </property>
+      </widget>
+     </item>
+     <item>
+      <widget class="QCheckBox" name="hide_addresses">
+       <property name="toolTip">
+        <string>Everything goes through a relay, so that the players cannot find out the IP addresses of each other. The game can react a little slower.</string>
+       </property>
+       <property name="text">
+        <string>Hide IP Addresses</string>
        </property>
       </widget>
      </item>
@@ -185,12 +205,17 @@
       <widget class="QComboBox" name="host_type">
        <item>
         <property name="text">
-         <string>Public</string>
+         <string>Internet, in the public list</string>
         </property>
        </item>
        <item>
         <property name="text">
-         <string>Unlisted</string>
+         <string>Internet, with a code only</string>
+        </property>
+       </item>
+       <item>
+        <property name="text">
+         <string>Local network, with your IP address</string>
         </property>
        </item>
       </widget>

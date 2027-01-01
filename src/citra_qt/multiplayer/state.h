@@ -14,6 +14,7 @@ class HostRoomWindow;
 class ClientRoomWindow;
 class DirectConnectWindow;
 class ClickableLabel;
+class JoinCodeWindow;
 
 namespace Core {
 class System;
@@ -43,10 +44,10 @@ public:
     void retranslateUi();
 
     /**
-     * Whether a public room is being hosted or not.
+     * Whether a room that is reachable from the internet is being hosted or not.
      * When this is true, Web Services configuration should be disabled.
      */
-    bool IsHostingPublicRoom() const;
+    bool IsHostingOnlineRoom() const;
 
     void UpdateCredentials();
 
@@ -59,6 +60,9 @@ public:
 public slots:
     void OnNetworkStateChanged(const Network::RoomMember::State& state);
     void OnNetworkError(const Network::RoomMember::Error& error);
+    /// Opens a room that friends can join with its code, and shows the code.
+    void OnInviteFriends();
+    void OnJoinWithCode();
     void OnViewLobby();
     void OnCreateRoom();
     bool OnCloseRoom();
@@ -80,6 +84,7 @@ private:
     HostRoomWindow* host_room = nullptr;
     ClientRoomWindow* client_room = nullptr;
     DirectConnectWindow* direct_connect = nullptr;
+    JoinCodeWindow* join_code = nullptr;
     ClickableLabel* status_icon = nullptr;
     ClickableLabel* status_text = nullptr;
     QStandardItemModel* game_list_model = nullptr;

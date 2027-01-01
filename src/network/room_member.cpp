@@ -6,21 +6,33 @@
 #include <atomic>
 #include <list>
 #include <mutex>
+#include <optional>
 #include <set>
 #include <thread>
 #include "common/assert.h"
 #include "enet/enet.h"
+#include "network/online/online.h"
 #include "network/packet.h"
 #include "network/room_member.h"
 
 namespace Network {
 
 constexpr u32 ConnectionTimeoutMs = 5000;
+/// How long a packet of the game can wait before it is sent.
+constexpr u32 SendIntervalMs = 4;
+/// Size of the largest packet that is sent through the internet.
+constexpr u32 OnlineMtu = 1200;
 
 class RoomMember::RoomMemberImpl {
 public:
     ENetHost* client = nullptr; ///< ENet network interface.
     ENetPeer* server = nullptr; ///< The server peer the client is connected to
+    std::unique_ptr<OnlineGuest> online; ///< Way to the room, if we joined it with a code.
+    std::string online_code;             ///< The code.
+    mutable std::mutex online_mutex;     ///< Mutex for the code.
+
+    std::recursive_mutex join_mutex;     ///< Held while joining or leaving a room.
+    std::atomic_bool is_leaving = false; ///< Makes an online room stop looking for its host.
 
     /// Information about the clients connected to the same room as us.
     MemberList member_information;
@@ -160,7 +172,7 @@ void RoomMember::RoomMemberImpl::MemberLoop() {
     while (IsConnected()) {
         std::lock_guard network_lock(network_mutex);
         ENetEvent event;
-        if (enet_host_service(client, &event, 16) > 0) {
+        if (enet_host_service(client, &event, SendIntervalMs) > 0) {
             switch (event.type) {
             case ENET_EVENT_TYPE_RECEIVE:
                 switch (event.packet->data[0]) {
@@ -532,6 +544,11 @@ const MacAddress& RoomMember::GetMacAddress() const {
     return room_member_impl->mac_address;
 }
 
+std::string RoomMember::GetOnlineCode() const {
+    std::lock_guard lock(room_member_impl->online_mutex);
+    return room_member_impl->online_code;
+}
+
 RoomInformation RoomMember::GetRoomInformation() const {
     return room_member_impl->room_information;
 }
@@ -540,6 +557,7 @@ void RoomMember::Join(const std::string& nick, const std::string& console_id_has
                       const char* server_addr, u16 server_port, u16 client_port,
                       const MacAddress& preferred_mac, const std::string& password,
                       const std::string& token) {
+    std::lock_guard join_lock(room_member_impl->join_mutex);
     // If the member is connected, kill the connection first
     if (room_member_impl->loop_thread && room_member_impl->loop_thread->joinable()) {
         Leave();
@@ -554,7 +572,33 @@ void RoomMember::Join(const std::string& nick, const std::string& console_id_has
         ASSERT_MSG(room_member_impl->client != nullptr, "Could not create client");
     }
 
+    room_member_impl->is_leaving = false;
     room_member_impl->SetState(State::Joining);
+
+    room_member_impl->online.reset();
+    const bool is_online = IsOnlineRoomAddress(server_addr);
+    {
+        std::lock_guard lock(room_member_impl->online_mutex);
+        room_member_impl->online_code = is_online ? ParseRoomCode(server_addr) : "";
+    }
+    if (is_online) {
+        std::optional<Error> error;
+        room_member_impl->online =
+            OnlineGuest::Connect(server_addr, password, room_member_impl->is_leaving, error);
+        if (!room_member_impl->online) {
+            room_member_impl->SetState(State::Idle);
+            if (error) {
+                room_member_impl->SetError(*error);
+            }
+            return;
+        }
+        server_addr = "127.0.0.1";
+        server_port = room_member_impl->online->GetPort();
+        // Leaves room for what the relay and the networks on the way add to the packets. The other
+        // side does the same once it knows.
+        room_member_impl->client->mtu = OnlineMtu;
+        room_member_impl->client->peers[0].mtu = OnlineMtu;
+    }
 
     ENetAddress address{};
     enet_address_set_host(&address, server_addr);
@@ -679,12 +723,19 @@ void RoomMember::Unbind(CallbackHandle<T> handle) {
 }
 
 void RoomMember::Leave() {
+    room_member_impl->is_leaving = true;
+    std::lock_guard join_lock(room_member_impl->join_mutex);
     room_member_impl->SetState(State::Idle);
-    room_member_impl->loop_thread->join();
-    room_member_impl->loop_thread.reset();
+    if (room_member_impl->loop_thread) {
+        room_member_impl->loop_thread->join();
+        room_member_impl->loop_thread.reset();
+    }
 
-    enet_host_destroy(room_member_impl->client);
-    room_member_impl->client = nullptr;
+    if (room_member_impl->client) {
+        enet_host_destroy(room_member_impl->client);
+        room_member_impl->client = nullptr;
+    }
+    room_member_impl->online.reset();
 }
 
 template void RoomMember::Unbind(CallbackHandle<WifiPacket>);

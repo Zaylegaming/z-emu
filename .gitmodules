@@ -112,3 +112,6 @@
 [submodule "externals/melonds/melonDS"]
 	path = externals/melonds/melonDS
 	url = https://github.com/melonDS-emu/melonDS.git
+[submodule "libjuice"]
+	path = externals/libjuice
+	url = https://github.com/paullouisageneau/libjuice
