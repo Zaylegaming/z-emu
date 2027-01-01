@@ -158,7 +158,7 @@ def first_start():
 
 def settings():
     """Changes settings of the app, which reads the file when it starts."""
-    change = {"performance_overlay_enable": 1, "performance_overlay_show_speed": 1}
+    change = {"performance_overlay_enable": 1, "performance_overlay_show_speed": 1, "performance_overlay_show_frame_time": 1}
     if abi == "arm64-v8a":
         # The translator does not know SEVL, an instruction that the fast processor of the 3DS uses.
         change["use_cpu_jit"] = 0
@@ -182,6 +182,8 @@ def play(number, game):
     shell(f"input tap {x} {y}")
     time.sleep(25)
     count = picture(game)
+    print(shell("top -H -b -n 1 -d 3 -m 22 -o TID,%CPU,CMDLINE,CMD"))
+    print("\n".join(subprocess.run(["top", "-H", "-b", "-n", "2", "-d", "3"], capture_output=True, text=True).stdout.split("top -")[-1].splitlines()[:26]))
     say(f"{game}: {[t for t in texts() if '%' in t or 'FPS' in t]}")
     # Android may start the app again when it stops, so look for the same process.
     running = process() == before
