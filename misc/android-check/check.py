@@ -156,6 +156,19 @@ def first_start():
     picture("library")
 
 
+def settings():
+    """Changes settings of the app, which reads the file when it starts."""
+    change = {"performance_overlay_enable": 1, "performance_overlay_show_speed": 1}
+    if abi == "arm64-v8a":
+        # The translator does not know SEVL, an instruction that the fast processor of the 3DS uses.
+        change["use_cpu_jit"] = 0
+    shell(f"am force-stop {APP}")
+    for name, value in change.items():
+        shell(f"sed -i 's/^{name} *=.*/{name} = {value}/' /sdcard/AAA-Data/config/config.ini")
+    shell(f"am start -W -n {APP}/org.citra.citra_emu.ui.main.MainActivity")
+    time.sleep(6)
+
+
 def texts():
     return [n[0] for n in nodes() if n[0]]
 
@@ -169,6 +182,7 @@ def play(number, game):
     shell(f"input tap {x} {y}")
     time.sleep(25)
     count = picture(game)
+    say(f"{game}: {[t for t in texts() if '%' in t or 'FPS' in t]}")
     # Android may start the app again when it stops, so look for the same process.
     running = process() == before
     say(f"{game}: {count} colours, {'running' if running else 'STOPPED'}")
@@ -217,6 +231,7 @@ def main():
     for animation in ("window_animation", "transition_animation", "animator_duration"):
         shell(f"settings put global {animation}_scale 0")
     first_start()
+    settings()
     found = texts()
     say(f"list: {found}")
     cards = [n for n in nodes() if n[1].endswith("id/text_game_title")]
