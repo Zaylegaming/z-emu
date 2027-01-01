@@ -10,6 +10,7 @@
 param([string]$App, [string]$Mesa, [string]$Out)
 
 $ErrorActionPreference = 'Stop'
+if (-not $env:CI) { throw 'This replaces the settings of Z Emu: only for an online Windows.' }
 $App = (Resolve-Path $App).Path
 $Mesa = (Resolve-Path $Mesa).Path
 New-Item -ItemType Directory -Force $Out | Out-Null
@@ -20,17 +21,16 @@ $failures = @()
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
-# OpenGL: Windows only has version 1.1 without a driver.
-Copy-Item "$Mesa\opengl32.dll", "$Mesa\libgallium_wgl.dll" $App
-# Vulkan: the loader normally comes with the driver of the card. Browsers have a copy of it.
-if (-not (Test-Path "$env:SystemRoot\System32\vulkan-1.dll")) {
-    $loader = Get-ChildItem 'C:\Program Files*\Google\Chrome\Application', `
-        'C:\Program Files*\Microsoft\Edge\Application' -Recurse -Filter vulkan-1.dll `
-        -ErrorAction SilentlyContinue | Select-Object -First 1
-    Write-Host "Vulkan loader: $($loader.FullName)"
-    Copy-Item $loader.FullName $App
-}
-$env:VK_DRIVER_FILES = "$Mesa\lvp_icd.x86_64.json"
+Get-ChildItem $Mesa | ForEach-Object { $_.Name } | Out-String | Write-Host
+# OpenGL: Windows only has version 1.1 without a driver. Qt takes this name for a software driver.
+Copy-Item "$Mesa\*.dll" $App -Exclude 'd3d*', 'dxil*', 'vulkan*', 'osmesa*'
+Copy-Item "$Mesa\opengl32.dll" "$App\opengl32sw.dll"
+$env:QT_OPENGL = 'software'
+$env:GALLIUM_DRIVER = 'llvmpipe'
+# Vulkan: an administrator cannot choose the driver with a variable, only in the registry.
+$drivers = 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers'
+New-Item $drivers -Force | Out-Null
+New-ItemProperty $drivers -Name "$Mesa\lvp_icd.x86_64.json" -Value 0 -PropertyType DWord -Force | Out-Null
 
 function Get-Picture([string]$name) {
     $size = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
@@ -66,7 +66,10 @@ graphics_api=$renderer
         Write-Host ("{0}: STOPPED, code 0x{1:X}" -f $name, $process.ExitCode)
         $script:failures += $name
     } else {
-        Write-Host "${name}: running, window '$($process.MainWindowTitle)'"
+        $title = $process.MainWindowTitle
+        Write-Host "${name}: running, window '$title'"
+        # The title has the name of the running game, unless the app only shows an error.
+        if ($program -and $title -notlike '*|*') { $script:failures += "$name (not started)" }
         # Close it like a person. A running game asks a question first, so end it after a moment.
         $process.CloseMainWindow() | Out-Null
         if (-not $process.WaitForExit(8000)) { $process.Kill(); $process.WaitForExit() }

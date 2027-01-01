@@ -57,7 +57,11 @@ jobs:
         run: |
           mkdir -p artifacts tests
           mv build/bundle artifacts/Z-Emu-windows
-          cp build/bin/Release/tests.exe tests/
+          cd artifacts/Z-Emu-windows
+          mv tests.exe ../../tests/
+          rm z-emu-room.exe # Only for people who run a server.
+          cp ../../LICENSE.txt ../../README.md .
+          cp -r ../../misc/licenses .
       - uses: actions/upload-artifact@v7
         with:
           name: Z-Emu-windows
