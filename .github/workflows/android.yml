@@ -1,9 +1,9 @@
-name: Android
+name: Essai
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, "versions-*"]
+    branches: [essai-controles]
     paths-ignore:
       - "**.md"
       - "src/citra_qt/**"
@@ -45,8 +45,8 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
             ${{ env.CCACHE_DIR }}
-          key: android-${{ matrix.abi }}-${{ github.sha }}
-          restore-keys: android-${{ matrix.abi }}-
+          key: essai-${{ matrix.abi }}-${{ github.sha }}
+          restore-keys: essai-${{ matrix.abi }}-
       - name: Install tools
         run: |
           sudo apt-get update -y
@@ -67,7 +67,7 @@ jobs:
             ~/.gradle/caches
             ~/.gradle/wrapper
             ${{ env.CCACHE_DIR }}
-          key: android-${{ matrix.abi }}-${{ github.sha }}
+          key: essai-${{ matrix.abi }}-${{ github.sha }}
       - name: Pack
         run: |
           mkdir artifacts
