@@ -199,7 +199,7 @@ def play(number, game):
     for _ in range(4):
         if tap("Close Game", 4, optional=True):
             break
-        shell("input swipe 200 1400 200 500 300")
+        shell("input swipe 100 700 100 250 300")
     else:
         failures.append(f"{game}: no menu")
     tap("OK", 5, optional=True) or tap("Yes", 3, optional=True)
@@ -225,6 +225,8 @@ def main():
     for game in GAMES:
         adb("push", str(programs / game), "/sdcard/AAA-Games/")
     shell("settings put system accelerometer_rotation 0")
+    # Without a graphics card, each point of the screen costs a lot.
+    shell("wm size 540x1200; wm density 210")
     shell("svc power stayon true", check=False)
     # Android explains the full screen the first time, over the game.
     shell("settings put secure immersive_mode_confirmations confirmed")
