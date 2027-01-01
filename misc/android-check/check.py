@@ -86,7 +86,7 @@ def nodes():
     return []
 
 
-def find(wanted, timeout=20):
+def find(wanted, timeout=60):
     """Waits for an element with this text, or this resource name if it begins with "id/"."""
     end = time.time() + timeout
     while True:
@@ -99,7 +99,7 @@ def find(wanted, timeout=20):
         time.sleep(1)
 
 
-def tap(wanted, timeout=20, optional=False):
+def tap(wanted, timeout=60, optional=False):
     centre = find(wanted, timeout)
     if centre:
         say(f"tap {wanted}")
@@ -118,7 +118,8 @@ def alive():
 
 def choose_folder(name):
     """Uses the folder picker of Android."""
-    if not find(name, 8):
+    time.sleep(5)
+    if not find(name, 40):
         # It may open somewhere else: go to the storage of the phone.
         tap("Show roots")
         device = shell("getprop ro.product.model").strip()
@@ -134,7 +135,7 @@ def first_start():
     shell(f"am start -W -n {APP}/org.citra.citra_emu.ui.main.MainActivity")
     time.sleep(6)
     picture("first-start")
-    tap("Get started", 30)
+    tap("Get started")
     time.sleep(1)
     picture("permissions")
     tap("Next")

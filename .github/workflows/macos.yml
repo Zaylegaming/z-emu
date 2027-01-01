@@ -27,6 +27,7 @@ jobs:
   build:
     # Apple silicon and Intel builds are combined into one app below.
     strategy:
+      fail-fast: false
       matrix:
         arch: [arm64, x86_64]
     runs-on: macos-26
