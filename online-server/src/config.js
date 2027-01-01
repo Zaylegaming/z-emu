@@ -26,7 +26,7 @@ export const LIMITS = {
 };
 
 /** How long a room stays when its host is away, in case the host comes back. */
-export const HOST_AWAY_MS = 60 * 1000;
+export const HOST_AWAY_MS = 3 * 60 * 1000;
 /** How often an open room confirms that it exists, and looks for lost connections. */
 export const HEARTBEAT_MS = 5 * 60 * 1000;
 /** Z Emu sends "ping" every 25 seconds. */

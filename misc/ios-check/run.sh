@@ -1,6 +1,8 @@
 #!/bin/bash -ex
 
 # Runs the app in a simulator with small programs, and keeps pictures and logs.
+# With the address of the service of online-server/ in Z_EMU_ONLINE_SERVICE, it also plays with
+# somebody else. NETWORK_PLAYER is then the program that misc/network-player.sh builds.
 # Usage: run.sh <path of z-emu.app> <output folder>
 
 app="$1"
@@ -51,8 +53,33 @@ collect() {
     sleep 10 # Crash reports take a moment.
     cp ~/Library/Logs/DiagnosticReports/{z-emu,SimMetalHost,MTL}* "$out/" || true
 }
-trap collect EXIT
+stop() {
+    local players
+    players=$(jobs -p)
+    [ -z "$players" ] || kill $players || true
+    collect
+}
+trap stop EXIT
 cp "$here"/../test-programs/*.{3dsx,gba,nds} "$data/Documents/Jeux/"
+
+if [ -n "$Z_EMU_ONLINE_SERVICE" ]; then
+    # Somebody invites the phone. Later the phone invites them: the test writes the code in a file.
+    "$NETWORK_PLAYER" host Camille 900 > "$out/network-player-host.txt" &
+    invitation="$(mktemp -d)/code.txt"
+    (
+        for _ in $(seq 900); do
+            if [ -s "$invitation" ]; then
+                exec "$NETWORK_PLAYER" join Camille 60 "$(cat "$invitation")"
+            fi
+            sleep 1
+        done
+    ) > "$out/network-player-join.txt" &
+    sleep 5
+    export TEST_RUNNER_ONLINE_SERVICE="$Z_EMU_ONLINE_SERVICE"
+    TEST_RUNNER_ROOM_CODE="$(sed -n 's/^code: //p' "$out/network-player-host.txt")"
+    export TEST_RUNNER_ROOM_CODE
+    export TEST_RUNNER_INVITATION_FILE="$invitation"
+fi
 
 status=0
 project="$(mktemp -d)"

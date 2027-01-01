@@ -77,8 +77,36 @@ jobs:
           name: Z-Emu-android-${{ matrix.abi }}
           path: artifacts/
 
+  # Somebody to play with in the check.
+  player:
+    runs-on: ubuntu-latest
+    env:
+      CCACHE_DIR: ${{ github.workspace }}/.ccache
+      CCACHE_COMPILERCHECK: content
+      CCACHE_SLOPPINESS: time_macros
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          submodules: recursive
+      - uses: actions/cache@v5
+        with:
+          path: ${{ env.CCACHE_DIR }}
+          key: player-${{ github.sha }}
+          restore-keys: player-
+      - name: Install tools
+        run: |
+          sudo apt-get update -y
+          sudo apt-get install -y ccache ninja-build
+      - name: Build
+        run: ./misc/network-player.sh build
+      - uses: actions/upload-artifact@v7
+        with:
+          name: network-player
+          path: build/bin/Release/network_player
+          retention-days: 3
+
   check:
-    needs: build
+    needs: [build, player]
     if: always()
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -91,6 +119,13 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: Z-Emu-android-${{ matrix.abi }}
+      - uses: actions/download-artifact@v7
+        with:
+          name: network-player
+          path: player
+      - name: Install the online service
+        working-directory: online-server
+        run: npm ci
       - name: Allow the use of KVM
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' \
@@ -98,7 +133,11 @@ jobs:
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
       - name: Check the app
-        run: ./misc/android-check/run.sh Z-Emu-android-${{ matrix.abi }}.apk ${{ matrix.abi }} check
+        run: |
+          export NETWORK_PLAYER="$PWD/player/network_player"
+          chmod +x "$NETWORK_PLAYER"
+          node online-server/with-service.js ./misc/android-check/run.sh \
+              Z-Emu-android-${{ matrix.abi }}.apk ${{ matrix.abi }} check
       - uses: actions/upload-artifact@v7
         if: always()
         with:

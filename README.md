@@ -19,6 +19,7 @@ Z Emu started on 30 December 2026 from Azahar commit `ab42e9699edc0702d3b78ade53
   NVIDIA Reflex or AMD Anti-Lag, see below.
 - The application, its files and its data directory are called Z Emu. Data from Azahar, Citra or Lime3DS can be
   imported on the first start.
+- Friends can play together over the internet with a code, see below.
 - The logo and icons are new.
 - The update check is off, since Azahar's releases are not updates for Z Emu.
 
@@ -47,6 +48,22 @@ when its file is moved or renamed. Two identical copies of a game are the same g
   `Z Emu/saves` folder of the SD card, by title ID and content ID. This includes the extra data.
 - Save states are separate too.
 - Updates, DLC, cheats, mods and the settings of a game are still shared by all games with the same title ID.
+
+## Playing online
+
+Games of the 3DS that have a local wireless mode can be played over the internet.
+
+1. One player chooses Multiplayer, Invite Friends, and sends the invitation. It has a code of six characters.
+2. The others choose Multiplayer, Join with a Code. On a phone, opening the invitation is enough.
+3. Everybody starts the same game and uses its local wireless mode.
+
+- The Z Emu of the player who invites runs the room, so it must stay open. Nobody has to open a port or to know an
+  address.
+- A small service helps the players to find each other, see [online-server](online-server). The game does not go through
+  it: the players are connected directly, or with a relay when their networks do not allow that.
+- On a computer, Create Room has more choices: a password, more players, the list of public rooms, and hiding the
+  addresses. Without this, a player who looks for it can find the IP address of the others, as in most games where
+  players are connected directly. With it, everything goes through the relay.
 
 ## NVIDIA and AMD technologies
 
@@ -98,6 +115,9 @@ Game Boy Advance games run with [mGBA](https://github.com/mgba-emu/mgba) 0.10.5,
 [Mozilla Public License 2.0](https://mozilla.org/MPL/2.0/). Nintendo DS games run with
 [melonDS](https://github.com/melonDS-emu/melonDS) 1.1, Copyright melonDS team, under the GPLv3 or any later version.
 Both are unmodified, and their source code is in `externals`.
+
+Online rooms use [libjuice](https://github.com/paullouisageneau/libjuice), Copyright Paul-Louis Ageneau, under the
+Mozilla Public License 2.0, and the root certificates of Mozilla.
 
 The shaders of Screen Upscaling are adapted from [AMD FidelityFX Super Resolution
 1.0](https://github.com/GPUOpen-Effects/FidelityFX-FSR) and [NVIDIA Image

@@ -14,6 +14,9 @@ body { font: 17px/1.5 system-ui, sans-serif; max-width: 36rem; margin: 3rem auto
 .code { font: 700 2.5rem ui-monospace, monospace; letter-spacing: .2em; margin: 1rem 0 }
 a.button { display: inline-block; padding: .6rem 1.2rem; border-radius: .5rem; background: #6d28d9;
   color: #fff; text-decoration: none }
+/* Only the apps for phones open invitations. */
+.phone { display: none }
+@media (pointer: coarse) { .phone { display: block } }
 td { padding: .2rem 2rem .2rem 0 }
 </style>
 ${body}
@@ -34,7 +37,7 @@ export function showInvitation(code) {
     `<h1>On t'invite à jouer</h1>
 <p>Dans Z Emu, ouvre le menu Multijoueur, choisis « Rejoindre avec un code », puis tape :</p>
 <p class="code">${code}</p>
-<p><a class="button" href="zemu://join/${code}">Ouvrir dans Z Emu</a></p>
+<p class="phone"><a class="button" href="zemu://join/${code}">Ouvrir dans Z Emu</a></p>
 <p>Il te faut <a href="https://github.com/Zaylegaming/z-emu">Z Emu</a> et le même jeu que ton ami.</p>`,
   );
 }

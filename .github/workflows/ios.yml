@@ -46,6 +46,10 @@ jobs:
         run: brew install ccache ninja xcodegen
       - name: Build
         run: ./.ci/ios.sh ${{ matrix.sdk }}
+      # Somebody to play with in the check.
+      - name: Build the other player
+        if: matrix.sdk == 'iphonesimulator'
+        run: ./misc/network-player.sh build/player
       # Even after a failure, so that the next run only compiles the rest.
       - uses: actions/cache/save@v5
         if: always()
@@ -58,8 +62,12 @@ jobs:
           path: artifacts/*
       - name: Check in the simulator
         if: matrix.sdk == 'iphonesimulator'
-        timeout-minutes: 20
-        run: ./misc/ios-check/run.sh "build/iphonesimulator/pack/Payload/Z Emu.app" check
+        timeout-minutes: 30
+        run: |
+          npm --prefix online-server ci
+          export NETWORK_PLAYER="$PWD/build/player/bin/Release/network_player"
+          node online-server/with-service.js ./misc/ios-check/run.sh \
+              "build/iphonesimulator/pack/Payload/Z Emu.app" check
       - uses: actions/upload-artifact@v7
         if: always() && matrix.sdk == 'iphonesimulator'
         with:

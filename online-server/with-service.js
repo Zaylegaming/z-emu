@@ -2,7 +2,7 @@
 // its address in Z_EMU_ONLINE_SERVICE.
 // Usage: node with-service.js <command> [arguments]
 
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { fileURLToPath } from "node:url";
 
 const PORT = process.env.Z_EMU_ONLINE_PORT ?? "8787";
@@ -48,5 +48,10 @@ for (let i = 0; i < 120 && service.exitCode === null; ++i) {
   await new Promise((resolve) => setTimeout(resolve, 1000));
 }
 
-service.kill();
+if (process.platform === "win32") {
+  // Windows does not stop the programs that it has started.
+  spawnSync("taskkill", ["/pid", String(service.pid), "/t", "/f"]);
+} else {
+  service.kill();
+}
 process.exit(status);

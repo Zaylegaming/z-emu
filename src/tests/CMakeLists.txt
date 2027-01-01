@@ -46,6 +46,10 @@ if (ENABLE_LIBRETRO)
     endif()
 endif()
 
+# Only built when asked for. See misc/network-player.sh.
+add_executable(network_player EXCLUDE_FROM_ALL network/player.cpp)
+target_link_libraries(network_player PRIVATE citra_common network Threads::Threads)
+
 add_test(NAME tests COMMAND tests)
 if(NOT ANDROID AND (CMAKE_SYSTEM_NAME STREQUAL CMAKE_HOST_SYSTEM_NAME))
     catch_discover_tests(tests)

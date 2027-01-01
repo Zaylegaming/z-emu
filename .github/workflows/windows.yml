@@ -89,7 +89,8 @@ jobs:
         shell: pwsh
         run: |
           Copy-Item app\Z-Emu-windows\*.dll tests
-          .\tests\tests.exe
+          npm --prefix online-server ci
+          node online-server/with-service.js (Resolve-Path tests\tests.exe).Path
       - name: Get Mesa
         shell: bash
         env:

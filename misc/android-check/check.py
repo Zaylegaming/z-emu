@@ -6,9 +6,13 @@
 """Installs the Android app on the running emulator, goes through its first start like a person,
 opens the programs of misc/test-programs, and keeps pictures and logs.
 
+With the address of the service of online-server/ in Z_EMU_ONLINE_SERVICE, it also plays with
+somebody else. NETWORK_PLAYER is then the program that misc/network-player.sh builds.
+
 Usage: check.py <apk> <abi> <output folder>
 """
 
+import os
 import re
 import struct
 import subprocess
@@ -21,6 +25,7 @@ from pathlib import Path
 APP = "org.z_emu.zemu"
 # The names of the folders below put them first in the picker, whose end is not always listed.
 GAMES = ["lenny.3dsx", "gbatest.gba", "dstest.nds", "keyboard.3dsx"]
+SERVICE = os.environ.get("Z_EMU_ONLINE_SERVICE")
 
 apk, abi, out = sys.argv[1], sys.argv[2], Path(sys.argv[3])
 out.mkdir(parents=True, exist_ok=True)
@@ -162,9 +167,12 @@ def settings():
     if abi == "arm64-v8a":
         # The translator does not know SEVL, an instruction that the fast processor of the 3DS uses.
         change["use_cpu_jit"] = 0
+    if SERVICE:
+        # This is the address of the computer for the emulated phone.
+        change["web_api_url"] = SERVICE.replace("127.0.0.1", "10.0.2.2")
     shell(f"am force-stop {APP}")
     for name, value in change.items():
-        shell(f"sed -i 's/^{name} *=.*/{name} = {value}/' /sdcard/AAA-Data/config/config.ini")
+        shell(f"sed -i 's|^{name} *=.*|{name} = {value}|' /sdcard/AAA-Data/config/config.ini")
     shell(f"am start -W -n {APP}/org.citra.citra_emu.ui.main.MainActivity")
     time.sleep(6)
 
@@ -212,6 +220,71 @@ def play(number, game):
         time.sleep(6)
 
 
+def network_player(*args):
+    """Starts a player without a screen on the computer."""
+    log = open(out / f"network-player-{args[0]}.txt", "w+")
+    return subprocess.Popen([os.environ["NETWORK_PLAYER"], *args], stdout=log), log.name
+
+
+def wait_for_line(path, pattern, timeout=30):
+    for _ in range(timeout * 2):
+        if match := re.search(pattern, Path(path).read_text(), re.M):
+            return match
+        time.sleep(0.5)
+    raise RuntimeError(f"no '{pattern}' in {path}: {Path(path).read_text()}")
+
+
+def expect(text, name):
+    found = find(text, 40)
+    picture(name)
+    say(f"{name}: {texts()}")
+    if not found:
+        raise RuntimeError(f"{name}: no '{text}' on the screen")
+
+
+def multiplayer():
+    """Joins the room of somebody else, then invites them."""
+    friend, log = network_player("host", "Camille", "400")
+    try:
+        code = wait_for_line(log, r"^code: (\w{6})$")[1]
+        tap("Options")
+        tap("Multiplayer")
+        picture("multiplayer")
+        tap("Join with a Code")
+        tap("id/code")
+        shell("input text AAAAAA")
+        picture("join-wrong-code")
+        tap("Join")
+        time.sleep(4)
+        picture("join-refused")
+        shell("input keyevent KEYCODE_MOVE_END")
+        shell("input keyevent " + " ".join(["KEYCODE_DEL"] * 6))
+        shell(f"input text {code}")
+        tap("Join")
+        expect("Camille", "joined")
+        wait_for_line(log, r"^players: Camille, .+$")
+        tap("Exit Room")
+        wait_for_line(log, r"^players: Camille, .+\n(.*\n)*players: Camille$")
+    finally:
+        friend.kill()
+
+    tap("Multiplayer")
+    tap("Invite Friends")
+    if not find("id/text_code", 40):
+        picture("no-invitation")
+        raise RuntimeError("no invitation")
+    code = next(n[0] for n in nodes() if n[1].endswith("id/text_code"))
+    friend, log = network_player("join", "Camille", "60", code)
+    try:
+        wait_for_line(log, r"^players: .+, Camille$")
+        expect("Camille", "invited")
+        tap("Exit Room")
+        wait_for_line(log, r"^the room is closed$")
+    finally:
+        friend.kill()
+    say("multiplayer works")
+
+
 def main():
     if shell("getprop ro.boot.qemu").strip() != "1":
         raise RuntimeError("This empties the storage of the phone: only for an emulator")
@@ -241,6 +314,8 @@ def main():
         failures.append(f"{len(cards)} games in the list instead of {len(GAMES)}")
     for number, card in enumerate(cards):
         play(number, re.sub(r"\W+", "-", card[0]))
+    if SERVICE:
+        multiplayer()
 
 
 # It is written all the time, because the emulator can stop too.

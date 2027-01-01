@@ -124,4 +124,60 @@ final class CheckTests: XCTestCase {
         wait(1)
         keepPicture("settings-choice")
     }
+
+    private func tapRow(_ title: String) {
+        let row = app.staticTexts[title]
+        XCTAssertTrue(row.waitForExistence(timeout: 15), title)
+        row.tap()
+    }
+
+    private func join(_ code: String) {
+        tapRow("Rejoindre avec un code")
+        let field = app.alerts.textFields.firstMatch
+        XCTAssertTrue(field.waitForExistence(timeout: 10))
+        field.typeText(code)
+        keepPicture("join-\(code)")
+        app.alerts.buttons["Rejoindre"].tap()
+    }
+
+    /// See run.sh: somebody else is there to play with.
+    func test4Multiplayer() throws {
+        let environment = ProcessInfo.processInfo.environment
+        guard let service = environment["ONLINE_SERVICE"], let code = environment["ROOM_CODE"],
+              let invitationFile = environment["INVITATION_FILE"]
+        else {
+            throw XCTSkip("There is no online service")
+        }
+        launch(["-onlineService", service, "-nickname", "Zayle"])
+        XCTAssertTrue(app.buttons["Multijoueur"].waitForExistence(timeout: 20))
+        app.buttons["Multijoueur"].tap()
+        XCTAssertTrue(app.staticTexts["Inviter des amis"].waitForExistence(timeout: 10))
+        wait(1)
+        keepPicture("multiplayer")
+
+        join("AAAAAA")
+        XCTAssertTrue(app.alerts.buttons["OK"].waitForExistence(timeout: 20))
+        keepPicture("wrong-code")
+        app.alerts.buttons["OK"].tap()
+
+        join(code)
+        XCTAssertTrue(app.staticTexts["Camille"].waitForExistence(timeout: 40))
+        XCTAssertTrue(app.staticTexts["Zayle"].exists)
+        XCTAssertEqual(app.staticTexts["code"].label, code)
+        keepPicture("joined")
+        tapRow("Quitter le salon")
+
+        tapRow("Inviter des amis")
+        let invitation = app.staticTexts["code"]
+        XCTAssertTrue(invitation.waitForExistence(timeout: 40))
+        keepPicture("invitation")
+        try invitation.label.write(toFile: invitationFile, atomically: true, encoding: .utf8)
+        XCTAssertTrue(app.staticTexts["Camille"].waitForExistence(timeout: 40))
+        keepPicture("friend-joined")
+
+        tapRow("Partager l'invitation")
+        wait(3)
+        keepPicture("share")
+        XCTAssertEqual(app.state, .runningForeground)
+    }
 }
