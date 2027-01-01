@@ -3,12 +3,17 @@ name: iOS
 on:
   workflow_dispatch:
   push:
-    branches: [main, ios]
+    branches: [main, "versions-*"]
     paths-ignore:
       - "**.md"
       - "src/android/**"
       - "src/citra_qt/**"
       - ".github/workflows/macos.yml"
+      - ".github/workflows/android.yml"
+      - ".github/workflows/windows.yml"
+      - "misc/android-check/**"
+      - "misc/windows-check.ps1"
+      - "misc/macos-check.sh"
 
 concurrency:
   group: ios-${{ github.ref }}

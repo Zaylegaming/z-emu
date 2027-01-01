@@ -21,7 +21,8 @@ x86_64-w64-mingw32.shared-cmake .. \
     -DENABLE_DISCORD_RPC=ON \
 	"${EXTRA_CMAKE_FLAGS[@]}"
 x86_64-w64-mingw32.shared-cmake --build . -- -j$(nproc)
-x86_64-w64-mingw32.shared-strip -s bin/Release/*.exe
 make bundle
+# "make bundle" links the programs again, so they are only stripped now.
+x86_64-w64-mingw32.shared-strip -s bin/Release/*.exe bundle/*.exe
 
 ccache -s -v

@@ -3,13 +3,18 @@ name: macOS
 on:
   workflow_dispatch:
   push:
-    branches: [main]
+    branches: [main, "versions-*"]
     paths-ignore:
       - "**.md"
       - "src/ios/**"
       - "src/android/**"
       - "dist/apple/ios/**"
       - ".github/workflows/ios.yml"
+      - ".github/workflows/android.yml"
+      - ".github/workflows/windows.yml"
+      - "misc/android-check/**"
+      - "misc/windows-check.ps1"
+      - "misc/ios-check/**"
 
 concurrency:
   group: macos-${{ github.ref }}
@@ -22,6 +27,7 @@ jobs:
   build:
     # Apple silicon and Intel builds are combined into one app below.
     strategy:
+      fail-fast: false
       matrix:
         arch: [arm64, x86_64]
     runs-on: macos-26

@@ -32,6 +32,7 @@ limit() {
     perl -e 'alarm shift; exec @ARGV or exit 127' "$@"
 }
 
+seconds=20
 # Runs the app for a while. The first argument names the files in the output folder, the second is
 # the processor. The app shows a warning when it is not started with "open".
 try() {
@@ -39,11 +40,11 @@ try() {
     shift 2
     limit 30 open -n --arch "$arch" --stdout "$out/$name.txt" --stderr "$out/$name-errors.txt" \
         "$app" --args "$@"
-    sleep 20
+    sleep "$seconds"
     limit 20 screencapture -x "$out/$name.png" < /dev/null || echo "No picture of $name"
     pid=$(pgrep -n -x z-emu)
     if [ -n "$pid" ]; then
-        echo "$name: still running after 20 seconds"
+        echo "$name: still running after $seconds seconds"
         limit 30 sample "$pid" 2 -file "$out/$name-stacks.txt" > /dev/null || true
         # SDL turns the normal signal into an event, so the app would go on.
         kill -9 "$pid"
@@ -59,16 +60,20 @@ lipo -info "$binary" || status=1
 limit 120 codesign --verify --deep --strict --verbose=2 "$app" || status=1
 otool -L "$binary"
 
-game="$here/ios-check/lenny.3dsx"
-game="$here/ios-check/lenny.3dsx"
+game="$here/test-programs/lenny.3dsx"
 # The sound of an online Mac may not answer, and the app waits for it.
 configure 1
 try menu arm64
 try game arm64 "$game"
+try gba arm64 "$here/test-programs/gbatest.gba"
+try nds arm64 "$here/test-programs/dstest.nds"
 # There may be no right to take pictures of the screen, so the app records a video too.
 try video arm64 --dump-video "$out/video.webm" "$game"
 if arch -x86_64 /usr/bin/true; then
+    # An Apple silicon Mac first translates the whole app.
+    seconds=90
     try intel x86_64 "$game"
+    seconds=20
 else
     echo "The Intel part cannot run here"
 fi

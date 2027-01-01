@@ -2,6 +2,7 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <algorithm>
 #include <span>
 #include <vector>
 #include <fmt/ranges.h>
@@ -395,24 +396,68 @@ void Instance::CreateAttribTable() {
 }
 
 bool Instance::CreateDevice() {
-    const vk::StructureChain feature_chain = physical_device.getFeatures2<
-        vk::PhysicalDeviceFeatures2, vk::PhysicalDevicePortabilitySubsetFeaturesKHR,
-        vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT,
-        vk::PhysicalDeviceExtendedDynamicState3FeaturesEXT,
-        vk::PhysicalDeviceVertexInputDynamicStateFeaturesEXT,
-        vk::PhysicalDeviceTimelineSemaphoreFeaturesKHR,
-        vk::PhysicalDeviceCustomBorderColorFeaturesEXT, vk::PhysicalDeviceIndexTypeUint8FeaturesEXT,
-        vk::PhysicalDeviceRobustness2FeaturesEXT,
-        vk::PhysicalDeviceFragmentShaderInterlockFeaturesEXT,
-        vk::PhysicalDevicePipelineCreationCacheControlFeaturesEXT,
-        vk::PhysicalDeviceFragmentShaderBarycentricFeaturesKHR,
-        vk::PhysicalDeviceShaderFloat16Int8FeaturesKHR, vk::PhysicalDevicePresentIdFeaturesKHR,
-        vk::PhysicalDeviceAntiLagFeaturesAMD>();
-    const vk::StructureChain properties_chain =
-        physical_device
-            .getProperties2<vk::PhysicalDeviceProperties2, vk::PhysicalDeviceDriverProperties,
-                            vk::PhysicalDevicePortabilitySubsetPropertiesKHR,
-                            vk::PhysicalDeviceExternalMemoryHostPropertiesEXT>();
+    vk::StructureChain<vk::PhysicalDeviceFeatures2, vk::PhysicalDevicePortabilitySubsetFeaturesKHR,
+                       vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT,
+                       vk::PhysicalDeviceExtendedDynamicState3FeaturesEXT,
+                       vk::PhysicalDeviceVertexInputDynamicStateFeaturesEXT,
+                       vk::PhysicalDeviceTimelineSemaphoreFeaturesKHR,
+                       vk::PhysicalDeviceCustomBorderColorFeaturesEXT,
+                       vk::PhysicalDeviceIndexTypeUint8FeaturesEXT,
+                       vk::PhysicalDeviceRobustness2FeaturesEXT,
+                       vk::PhysicalDeviceFragmentShaderInterlockFeaturesEXT,
+                       vk::PhysicalDevicePipelineCreationCacheControlFeaturesEXT,
+                       vk::PhysicalDeviceFragmentShaderBarycentricFeaturesKHR,
+                       vk::PhysicalDeviceShaderFloat16Int8FeaturesKHR,
+                       vk::PhysicalDevicePresentIdFeaturesKHR, vk::PhysicalDeviceAntiLagFeaturesAMD>
+        feature_chain;
+    vk::StructureChain<vk::PhysicalDeviceProperties2, vk::PhysicalDeviceDriverProperties,
+                       vk::PhysicalDevicePortabilitySubsetPropertiesKHR,
+                       vk::PhysicalDeviceExternalMemoryHostPropertiesEXT>
+        properties_chain;
+
+    // Drivers should ignore the structures of extensions that they do not have, but the one of the
+    // Android emulator stops on them.
+#define UNLINK_WITHOUT(extension, chain, structName)                                               \
+    if (std::ranges::find(available_extensions, extension) == available_extensions.end()) {        \
+        chain.unlink<structName>();                                                                \
+    }
+
+    UNLINK_WITHOUT(VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME, feature_chain,
+                   vk::PhysicalDevicePortabilitySubsetFeaturesKHR)
+    UNLINK_WITHOUT(VK_EXT_EXTENDED_DYNAMIC_STATE_EXTENSION_NAME, feature_chain,
+                   vk::PhysicalDeviceExtendedDynamicStateFeaturesEXT)
+    UNLINK_WITHOUT(VK_EXT_EXTENDED_DYNAMIC_STATE_3_EXTENSION_NAME, feature_chain,
+                   vk::PhysicalDeviceExtendedDynamicState3FeaturesEXT)
+    UNLINK_WITHOUT(VK_EXT_VERTEX_INPUT_DYNAMIC_STATE_EXTENSION_NAME, feature_chain,
+                   vk::PhysicalDeviceVertexInputDynamicStateFeaturesEXT)
+    UNLINK_WITHOUT(VK_KHR_TIMELINE_SEMAPHORE_EXTENSION_NAME, feature_chain,
+                   vk::PhysicalDeviceTimelineSemaphoreFeaturesKHR)
+    UNLINK_WITHOUT(VK_EXT_CUSTOM_BORDER_COLOR_EXTENSION_NAME, feature_chain,
+                   vk::PhysicalDeviceCustomBorderColorFeaturesEXT)
+    UNLINK_WITHOUT(VK_EXT_INDEX_TYPE_UINT8_EXTENSION_NAME, feature_chain,
+                   vk::PhysicalDeviceIndexTypeUint8FeaturesEXT)
+    UNLINK_WITHOUT(VK_EXT_ROBUSTNESS_2_EXTENSION_NAME, feature_chain,
+                   vk::PhysicalDeviceRobustness2FeaturesEXT)
+    UNLINK_WITHOUT(VK_EXT_FRAGMENT_SHADER_INTERLOCK_EXTENSION_NAME, feature_chain,
+                   vk::PhysicalDeviceFragmentShaderInterlockFeaturesEXT)
+    UNLINK_WITHOUT(VK_EXT_PIPELINE_CREATION_CACHE_CONTROL_EXTENSION_NAME, feature_chain,
+                   vk::PhysicalDevicePipelineCreationCacheControlFeaturesEXT)
+    UNLINK_WITHOUT(VK_KHR_FRAGMENT_SHADER_BARYCENTRIC_EXTENSION_NAME, feature_chain,
+                   vk::PhysicalDeviceFragmentShaderBarycentricFeaturesKHR)
+    UNLINK_WITHOUT(VK_KHR_SHADER_FLOAT16_INT8_EXTENSION_NAME, feature_chain,
+                   vk::PhysicalDeviceShaderFloat16Int8FeaturesKHR)
+    UNLINK_WITHOUT(VK_KHR_PRESENT_ID_EXTENSION_NAME, feature_chain,
+                   vk::PhysicalDevicePresentIdFeaturesKHR)
+    UNLINK_WITHOUT(VK_AMD_ANTI_LAG_EXTENSION_NAME, feature_chain,
+                   vk::PhysicalDeviceAntiLagFeaturesAMD)
+    UNLINK_WITHOUT(VK_KHR_PORTABILITY_SUBSET_EXTENSION_NAME, properties_chain,
+                   vk::PhysicalDevicePortabilitySubsetPropertiesKHR)
+    UNLINK_WITHOUT(VK_EXT_EXTERNAL_MEMORY_HOST_EXTENSION_NAME, properties_chain,
+                   vk::PhysicalDeviceExternalMemoryHostPropertiesEXT)
+#undef UNLINK_WITHOUT
+
+    physical_device.getFeatures2(&feature_chain.get());
+    physical_device.getProperties2(&properties_chain.get());
     const vk::PhysicalDeviceDriverProperties driver =
         properties_chain.get<vk::PhysicalDeviceDriverProperties>();
 
