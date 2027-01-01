@@ -21,12 +21,18 @@ $failures = @()
 
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 
-Get-ChildItem $Mesa | ForEach-Object { $_.Name } | Out-String | Write-Host
-# OpenGL: Windows only has version 1.1 without a driver. Qt takes this name for a software driver.
-Copy-Item "$Mesa\*.dll" $App -Exclude 'd3d*', 'dxil*', 'vulkan*', 'osmesa*'
-Copy-Item "$Mesa\opengl32.dll" "$App\opengl32sw.dll"
-$env:QT_OPENGL = 'software'
+# OpenGL: without a driver Windows only has version 1.1. Mesa can be installed like one.
+Copy-Item "$Mesa\libgallium_wgl.dll" "$env:SystemRoot\System32\mesadrv.dll"
+$drivers = 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\OpenGLDrivers\MSOGL'
+New-Item $drivers -Force | Out-Null
+Set-ItemProperty $drivers DLL 'mesadrv.dll'
+foreach ($name in @(@('DriverVersion', 1), @('Flags', 1), @('Version', 2))) {
+    Set-ItemProperty $drivers $name[0] $name[1] -Type DWord
+}
+$env:QT_OPENGL = 'desktop'
 $env:GALLIUM_DRIVER = 'llvmpipe'
+$env:QT_FORCE_STDERR_LOGGING = '1'
+$env:QT_LOGGING_RULES = 'qt.qpa.gl=true'
 # Vulkan: an administrator cannot choose the driver with a variable, only in the registry.
 $drivers = 'HKLM:\SOFTWARE\Khronos\Vulkan\Drivers'
 New-Item $drivers -Force | Out-Null
@@ -56,7 +62,7 @@ graphics_api\default=false
 graphics_api=$renderer
 "@
     }
-    $options = @{ FilePath = "$App\z-emu.exe"; PassThru = $true }
+    $options = @{ FilePath = "$App\z-emu.exe"; PassThru = $true; RedirectStandardError = "$Out\$name.txt" }
     if ($program) { $options.ArgumentList = '"' + (Join-Path $programs $program) + '"' }
     $process = Start-Process @options
     Start-Sleep 25

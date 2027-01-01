@@ -19,6 +19,7 @@ import xml.etree.ElementTree as ET
 from pathlib import Path
 
 APP = "org.z_emu.zemu"
+# The names of the folders below put them first in the picker, whose end is not always listed.
 GAMES = ["lenny.3dsx", "gbatest.gba", "dstest.nds", "keyboard.3dsx"]
 
 apk, abi, out = sys.argv[1], sys.argv[2], Path(sys.argv[3])
@@ -142,11 +143,11 @@ def first_start():
     time.sleep(1)
     picture("folders")
     tap("Select User Folder")
-    choose_folder("ZEmuData")
+    choose_folder("AAA-Data")
     tap("OK")
     time.sleep(4)
     tap("Applications")
-    choose_folder("ZEmuGames")
+    choose_folder("AAA-Games")
     picture("folders-done")
     tap("Next")
     tap("Continue")
@@ -198,9 +199,9 @@ def main():
     adb("uninstall", APP, check=False)
     adb("install", "--abi", abi, "-g", apk, timeout=300)
     shell(f"appops set {APP} MANAGE_EXTERNAL_STORAGE allow")
-    shell("rm -rf /sdcard/ZEmuData /sdcard/ZEmuGames; mkdir -p /sdcard/ZEmuData /sdcard/ZEmuGames")
+    shell("rm -rf /sdcard/AAA-Data /sdcard/AAA-Games; mkdir -p /sdcard/AAA-Data /sdcard/AAA-Games")
     for game in GAMES:
-        adb("push", str(programs / game), "/sdcard/ZEmuGames/")
+        adb("push", str(programs / game), "/sdcard/AAA-Games/")
     shell("settings put system accelerometer_rotation 0; svc power stayon true")
     adb("logcat", "-c", check=False)
     first_start()
@@ -224,8 +225,8 @@ except Exception as error:  # Keep the logs in every case.
 finally:
     (out / "logcat.txt").write_text(adb("logcat", "-d", check=False, timeout=120))
     (out / "crash.txt").write_text(adb("logcat", "-b", "crash", "-d", check=False))
-    adb("pull", "/sdcard/ZEmuData/log", str(out / "log"), check=False)
-    adb("pull", "/sdcard/ZEmuData/config", str(out / "config"), check=False)
+    adb("pull", "/sdcard/AAA-Data/log", str(out / "log"), check=False)
+    adb("pull", "/sdcard/AAA-Data/config", str(out / "config"), check=False)
 
 crash = (out / "crash.txt").read_text()
 if APP in crash:
