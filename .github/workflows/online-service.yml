@@ -1,4 +1,7 @@
 # Plays on the service that Z Emu uses, between two computers that only share the internet.
+#
+# Some computers of GitHub are behind a strict router, which cannot be crossed without a relay. Then
+# the guest has to get the error that says so.
 name: Online service
 
 on:
@@ -11,6 +14,11 @@ on:
 permissions:
   actions: read
   contents: read
+
+defaults:
+  run:
+    # Also fails when the first program of a pipe fails.
+    shell: bash
 
 jobs:
   player:
@@ -36,7 +44,7 @@ jobs:
         run: |
           misc/network-player.sh build/player
           mkdir online-service-player
-          cp build/player/bin/Release/network_player online-service-player/
+          cp build/player/bin/Release/network_player misc/router-kind.py online-service-player/
           grep -o 'ONLINE_SERVICE_URL "https://[^"]*' CMakeLists.txt | cut -d'"' -f2 > online-service-player/address.txt
           cat online-service-player/address.txt
       - uses: actions/upload-artifact@v7
@@ -48,35 +56,12 @@ jobs:
     needs: player
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    env:
+      GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/download-artifact@v7
         with:
           name: online-service-player
-      # A router that shows another port to each server cannot be crossed without a relay, unless the
-      # router of the other player is open enough.
-      - name: Kind of router
-        shell: python
-        run: |
-          import os, socket, struct
-          s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(2); s.bind(("0.0.0.0", 0))
-          print("local", s.getsockname())
-          for host, port in [("stun.cloudflare.com", 3478), ("stun.l.google.com", 19302)]:
-              for attempt in range(3):
-                  try:
-                      ip = socket.gethostbyname(host)
-                      s.sendto(struct.pack("!HHI12s", 1, 0, 0x2112A442, os.urandom(12)), (ip, port))
-                      d, a = s.recvfrom(1500)
-                  except OSError as e:
-                      print(host, port, e); continue
-                  i = 20
-                  while i < len(d):
-                      t, l = struct.unpack("!HH", d[i:i+4])
-                      if t == 0x20:
-                          p = struct.unpack("!H", d[i+6:i+8])[0] ^ 0x2112
-                          q = ".".join(str(x ^ y) for x, y in zip(d[i+8:i+12], b"\x21\x12\xa4\x42"))
-                          print(host, port, ip, "sees", q, p)
-                      i += 4 + (l + 3) // 4 * 4
-                  break
       - name: Invite
         run: |
           chmod +x network_player
@@ -85,19 +70,27 @@ jobs:
           cat host.txt
           mkdir code
           grep "^code: " host.txt | cut -d' ' -f2 > code/code.txt
+          python3 router-kind.py | tee code/router.txt
       - name: Join from the same computer
         run: |
           Z_EMU_ONLINE_SERVICE="$(cat address.txt)" ./network_player join Nearby 5 "$(cat code/code.txt)"
           grep "^players: .*Nearby" host.txt
+      # A new attempt needs the code of its own room.
       - uses: actions/upload-artifact@v7
         with:
-          name: online-service-code
+          name: online-service-code-${{ github.run_attempt }}
           path: code/
+      # Both jobs fail together, as a new attempt needs both.
       - name: Wait for the other computer
         run: |
-          for i in $(seq 60); do grep -q "^players: .*Faraway" host.txt && break; sleep 5; done
+          jobs=repos/${{ github.repository }}/actions/runs/${{ github.run_id }}/attempts/${{ github.run_attempt }}/jobs
+          for i in $(seq 90); do
+            result=$(gh api "$jobs" --jq '.jobs[] | select(.name == "guest") | .conclusion // ""')
+            [ -n "$result" ] && break
+            sleep 5
+          done
           cat host.txt
-          grep -q "^players: .*Faraway" host.txt
+          [ "$result" = success ]
 
   guest:
     needs: player
@@ -109,39 +102,21 @@ jobs:
       - uses: actions/download-artifact@v7
         with:
           name: online-service-player
-      # A router that shows another port to each server cannot be crossed without a relay, unless the
-      # router of the other player is open enough.
-      - name: Kind of router
-        shell: python
-        run: |
-          import os, socket, struct
-          s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); s.settimeout(2); s.bind(("0.0.0.0", 0))
-          print("local", s.getsockname())
-          for host, port in [("stun.cloudflare.com", 3478), ("stun.l.google.com", 19302)]:
-              for attempt in range(3):
-                  try:
-                      ip = socket.gethostbyname(host)
-                      s.sendto(struct.pack("!HHI12s", 1, 0, 0x2112A442, os.urandom(12)), (ip, port))
-                      d, a = s.recvfrom(1500)
-                  except OSError as e:
-                      print(host, port, e); continue
-                  i = 20
-                  while i < len(d):
-                      t, l = struct.unpack("!HH", d[i:i+4])
-                      if t == 0x20:
-                          p = struct.unpack("!H", d[i+6:i+8])[0] ^ 0x2112
-                          q = ".".join(str(x ^ y) for x, y in zip(d[i+8:i+12], b"\x21\x12\xa4\x42"))
-                          print(host, port, ip, "sees", q, p)
-                      i += 4 + (l + 3) // 4 * 4
-                  break
       - name: Wait for the invitation
         run: |
           for i in $(seq 60); do
-            gh run download ${{ github.run_id }} -R ${{ github.repository }} -n online-service-code && break
+            gh run download ${{ github.run_id }} -R ${{ github.repository }} \
+              -n online-service-code-${{ github.run_attempt }} -D code && break
             sleep 5
           done
-          cat code.txt
+          cat code/*
       - name: Join from another computer
         run: |
+          python3 router-kind.py | tee router.txt
           chmod +x network_player
-          Z_EMU_ONLINE_SERVICE="$(cat address.txt)" ./network_player join Faraway 20 "$(cat code.txt)"
+          if Z_EMU_ONLINE_SERVICE="$(cat address.txt)" ./network_player join Faraway 20 "$(cat code/code.txt)" | tee guest.txt; then
+            exit 0
+          fi
+          grep -qx strict router.txt code/router.txt
+          grep -qx "error: NetworkBlocked" guest.txt
+          echo "::warning::One of the computers has a strict router, so this run only checked the error."
